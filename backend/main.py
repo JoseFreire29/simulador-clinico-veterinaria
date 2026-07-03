@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import ollama
 from casos import CASOS_VETERINARIOS
+from farmacos import FARMACOS, CASOS_FARMACOS
+
 
 app = FastAPI()
 
@@ -23,6 +25,17 @@ class PeticionChat(BaseModel):
 @app.get("/api/casos")
 async def listar_casos():
     return {id_caso: {"nombre": datos["nombre"], "motivo": datos["motivo_consulta"]} for id_caso, datos in CASOS_VETERINARIOS.items()}
+
+@app.get("/api/farmacos")
+async def listar_farmacos():
+    return FARMACOS
+
+@app.get("/api/caso/{id_caso}/farmacos")
+async def requisitos_farmacos_caso(id_caso: str):
+    if id_caso not in CASOS_VETERINARIOS:
+        raise HTTPException(status_code=404, detail="Caso no encontrado")
+    return CASOS_FARMACOS.get(id_caso, {"categorias_necesarias": [], "opciones_por_categoria": {}})
+
 
 @app.get("/api/caso/{id_caso}")
 async def obtener_info_caso(id_caso: str):

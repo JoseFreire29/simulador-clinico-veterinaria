@@ -233,6 +233,7 @@ export default function App() {
                 idCaso={casoSeleccionado}
                 mensajes={mensajesAnamnesis}
                 onNuevoMensaje={setMensajesAnamnesis}
+                nombreTutor={infoCaso?.tutor}
               />
             )}
             {pestana === 'examen'          && (
@@ -243,12 +244,7 @@ export default function App() {
               />
             )}
             {pestana === 'complementarios' && <ExamenesComplementarios info={infoCaso} />}
-            {pestana === 'diagnostico'     && (
-              <PlanTratamiento
-                idCaso={casoSeleccionado}
-                alCalificar={setReporteEvaluacion}
-              />
-            )}
+            {pestana === 'diagnostico' && <PlanTratamiento idCaso={casoSeleccionado} dificultad={dificultad} infoCaso={infoCaso} alCalificar={setReporteEvaluacion} />}
           </div>
         </main>
       )}

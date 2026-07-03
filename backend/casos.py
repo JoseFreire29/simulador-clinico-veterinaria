@@ -1,3 +1,5 @@
+# backend/casos.py
+
 CASOS_VETERINARIOS = {
     "bruno-traqueo": {
         "nombre": "Bruno",
@@ -8,32 +10,72 @@ CASOS_VETERINARIOS = {
         "estado_reproductivo": "Castrado",
         "peso": "24 kg",
         "tutor": "Daniela Rojas",
-        "motivo_consulta": "Hace varios días tiene un tipo de arcada, a veces sale un poco de vómito medio blanco, como si se estuviera ahogando.",
+        "motivo_consulta": "Hace varios días tiene un tipo de arcada, a veces sale un poco de vómito medio blanco, transparente, como si se estuviera ahogando, especialmente cuando se emociona o tira de la correa.",
         "historia_clinica": """
         - Los signos comenzaron hace aproximadamente 6 días.
         - Inicialmente observó una arcada ocasional y episodios breves de carraspeo.
-        - Con el paso de los días se volvió más frecuente, más intensa, con un sonido áspero.
+        - Con el paso de los días se volvió más frecuente, más intensa, con sonido áspero y metálico.
         - No hay producción de vómito real, a veces botaba agua o espuma blanquecina.
-        - Hace 12 días asistió a una guardería canina durante 3 días.
-        - NO está vacunado contra Bordetella bronchiseptica.
+        - Los episodios duran entre 15 y 30 segundos y frecuentemente terminan con expulsión de espuma blanquecina.
+        - Factores desencadenantes: excitación, ejercicio, presión del collar, ladridos.
+        - Leve decaimiento y menor interés por jugar. Apetito disminuido. Ingesta de agua normal.
+        - Hace 12 días asistió a una guardería canina durante 3 días. Otros perros del lugar presentan los mismos signos.
+        - Vacunación anual vigente (polivalente). NO vacunado contra Bordetella bronchiseptica.
+        - Desparasitación interna hace 2 meses. Sin enfermedades respiratorias previas.
+        - Vive en departamento. Paseos diarios en parque. Usa collar cervical (no arnés).
         """,
+        "diagnosticos_diferenciales": [
+            "Traqueobronquitis infecciosa canina (Tos de las perreras)",
+            "Colapso traqueal",
+            "Bronquitis bacteriana",
+            "Cuerpo extraño respiratorio",
+            "Neumonía infecciosa temprana",
+        ],
         "examen_fisiologico": {
             "constantes": {
-                "Frecuencia Cardíaca": "110 lpm",
-                "Frecuencia Respiratoria": "28 rpm",
-                "Temperatura": "38.9 °C",
-                "TLLC": "2 segundos",
-                "Mucosas": "Rosadas y húmedas",
-                "Linfonodos": "Submandibulares reactivos"
+                "Temperatura":        "39.0 °C",
+                "Frecuencia Cardíaca": "96 lpm",
+                "Frecuencia Respiratoria": "32 rpm",
+                "Condición Corporal": "3/5",
+                "TLLC":               "1.5 segundos",
+                "Mucosas":            "Rosadas y húmedas",
             },
-            "hallazgos": "Reflejo tusígeno marcadamente positivo a la palpación traqueal. Campos pulmonares claros a la auscultación."
+            "hallazgos": (
+                "Reflejo tusígeno positivo inmediato a la palpación traqueal. "
+                "Se desencadena episodio de tos seca intensa. "
+                "Ruidos bronquiales levemente aumentados a la auscultación pulmonar, sin crepitaciones. "
+                "Sin linfadenopatía marcada. Hidratación adecuada."
+            ),
         },
         "examenes_complementarios": {
-            "Hemograma Completo": "Leve leucocitosis por estrés. Sin otras alteraciones significativas.",
-            "Radiografía Cervicotorácica": "Muestra un colapso traqueal dinámico grado I durante la inspiración forzada y leve inflamación de vías aéreas.",
-            "Test PCR Respiratorio": "Positivo a Bordetella bronchiseptica."
-        }
+            "Hemograma Completo": (
+                "Leucocitos totales: 14,800 /µL — Neutrófilos: 10,900 /µL — Linfocitos: 2,800 /µL. "
+                "Interpretación: Leucocitosis leve compatible con proceso inflamatorio respiratorio."
+            ),
+            "Radiografía Cervicotorácica": (
+                "Ruidos bronquiales difusos en campos pulmonares craneales. "
+                "Sin evidencia de neumonía ni derrame pleural. "
+                "Diámetro traqueal conservado."
+            ),
+            "PCR Panel Respiratorio": (
+                "Positivo a Bordetella bronchiseptica. "
+                "Negativo a virus de parainfluenza, adenovirus tipo 2 y moquillo canino."
+            ),
+        },
+        "plan_terapeutico": {
+            "medicamentos": ["antibiótico", "antiinflamatorio", "antitusígeno", "expectorante", "mucolítico"],
+            "indicaciones": "Reposo relativo. Uso de arnés en lugar de collar. Control en 7 días.",
+        },
+        "diagnostico_definitivo": "Traqueobronquitis infecciosa canina asociada a Bordetella bronchiseptica.",
+        "palabras_clave_diagnostico": ["traqueo", "perrera", "bordetella", "tos"],
+        "evolucion_cronologica": [
+            { "dias": "Día 1–2", "manifestacion": "Arcada leve ocasional" },
+            { "dias": "Día 3–4", "manifestacion": "Arcada más frecuente e intensa" },
+            { "dias": "Día 5",   "manifestacion": "Episodios con salida de agua o saliva" },
+            { "dias": "Día 6",   "manifestacion": "Arcadas intensas inducidas por excitación. Mantiene la boca abierta." },
+        ],
     },
+
     "luna-sarna": {
         "nombre": "Luna",
         "especie": "Felina",
@@ -43,31 +85,70 @@ CASOS_VETERINARIOS = {
         "estado_reproductivo": "Entera",
         "peso": "3.2 kg",
         "tutor": "Sebastián Morales",
-        "motivo_consulta": "Se rasca mucho la cabeza y el cuello, se le está cayendo el pelo y le aparecieron costras gruesas.",
+        "motivo_consulta": "Hace varios días se rasca mucho la cabeza y el cuello, se le está cayendo el pelo y le aparecieron costras gruesas en la cara.",
         "historia_clinica": """
         - Signos comenzaron hace 3 semanas.
-        - Rascado intenso, pérdida de pelo periocular.
-        - Costras gruesas en cara y cuello.
-        - Adoptada de la calle hace 1 mes (zona con gatos ferales).
-        - Al tutor le aparecieron lesiones pruriginosas en los brazos.
+        - Primera semana: rascado ocasional de la cabeza e inquietud durante el descanso.
+        - Segunda semana: rascado intenso, aparición de pequeñas costras, pérdida de pelo periocular.
+        - Últimos 5 días: costras gruesas en cara y cuello, rascado continuo, irritabilidad.
+        - El tutor refiere que 'se rasca tanto que se lastima y llora cuando lo hace'.
+        - Adoptada de la calle hace 1 mes en zona con múltiples gatos ferales y peleas frecuentes.
+        - El tutor presenta pequeñas lesiones pruriginosas en sus brazos (posible zoonosis).
+        - Vacunación incompleta. Desparasitación interna desconocida.
+        - Sin pulgas visibles ni dermatitis alérgica previa.
+        - Vive en casa con patio. Acceso ocasional al exterior. Contacto con gatos del vecindario.
         """,
+        "diagnosticos_diferenciales": [
+            "Sarna notoédrica (Notoedres cati)",
+            "Dermatofitosis (Tiña)",
+            "Dermatitis alérgica por pulgas",
+            "Cheyletiellosis",
+            "Dermatitis bacteriana secundaria",
+        ],
         "examen_fisiologico": {
             "constantes": {
-                "Frecuencia Cardíaca": "180 lpm",
-                "Frecuencia Respiratoria": "32 rpm",
-                "Temperatura": "39.1 °C",
-                "TLLC": "1.5 segundos",
-                "Mucosas": "Rosadas",
-                "Linfonodos": "Normales"
+                "Temperatura":            "38.5 °C",
+                "Frecuencia Cardíaca":    "180 lpm",
+                "Frecuencia Respiratoria": "48 rpm",
+                "Condición Corporal":     "2.5/5",
+                "TLLC":                   "1.5 segundos",
+                "Mucosas":                "Rosadas",
             },
-            "hallazgos": "Alopecia bilateral en pabellones auriculares y región periocular. Costras gruesas color grisáceo-amarillento y excoriaciones por rascado."
+            "hallazgos": (
+                "Alopecia facial, costras gruesas gris-amarillentas y descamación en frente, región periocular, cuello y base de orejas. "
+                "Excoriaciones por rascado. Prurito muy intenso. "
+                "Piel engrosada en zonas afectadas."
+            ),
         },
         "examenes_complementarios": {
-            "Raspado Cutáneo Profundo": "Presencia abundante de ácaros de cuerpo redondeado y estrías concéntricas compatibles con Notoedres cati.",
-            "Tricografía": "Tallos pilosos rotos por rascado, sin evidencia de esporas fúngicas.",
-            "Lámpara de Wood": "Negativo a fluorescencia."
-        }
+            "Hemograma Completo": (
+                "Leucocitos totales: 18,200 /µL — Neutrófilos: 11,000 /µL — Eosinófilos: 1,400 /µL — Hematocrito: 34%. "
+                "Interpretación: Eosinofilia compatible con parasitosis cutánea."
+            ),
+            "Raspado Cutáneo Profundo": (
+                "Parásito identificado: Notoedres cati. "
+                "Carga parasitaria ALTA (+++). "
+                "Ácaros de cuerpo redondeado con estrías concéntricas."
+            ),
+            "Lámpara de Wood": (
+                "Resultado negativo a fluorescencia. "
+                "Descarta Microsporum canis como agente causal."
+            ),
+        },
+        "plan_terapeutico": {
+            "medicamentos": ["selamectina tópica", "ivermectina", "shampoo sulfurado"],
+            "indicaciones": "Tratamiento cada 14 días. Tratar animales en contacto. Control dermatológico en 3 semanas.",
+        },
+        "diagnostico_definitivo": "Sarna notoédrica felina causada por Notoedres cati.",
+        "palabras_clave_diagnostico": ["sarna", "notoedres", "notoédrica", "ácaro"],
+        "evolucion_cronologica": [
+            { "dias": "Día 1–5",   "manifestacion": "Rascado leve ocasional" },
+            { "dias": "Día 6–10",  "manifestacion": "Pérdida de pelo facial" },
+            { "dias": "Día 11–15", "manifestacion": "Costras en cara y cuello" },
+            { "dias": "Día 16–21", "manifestacion": "Prurito intenso y excoriaciones severas" },
+        ],
     },
+
     "milo-enteritis": {
         "nombre": "Milo",
         "especie": "Felina",
@@ -77,28 +158,70 @@ CASOS_VETERINARIOS = {
         "estado_reproductivo": "Castrado",
         "peso": "2.2 kg",
         "tutor": "Andrea Castillo",
-        "motivo_consulta": "Diarrea constante, abdomen inflamado y pérdida de peso.",
+        "motivo_consulta": "Hace varios días tiene diarrea constante, el abdomen se le ve inflamado y está bajando de peso.",
         "historia_clinica": """
-        - Signos comenzaron hace 10 días.
-        - Diarrea frecuente (4-5 veces/día), líquida, olor fuerte.
-        - Abdomen distendido.
-        - Adoptado hace 3 semanas de un refugio hacinado.
+        - Signos comenzaron hace 10 días, después de la esterilización.
+        - Inicialmente heces blandas y aumento en la frecuencia de defecación.
+        - Con los días la diarrea se volvió más frecuente, más líquida, con olor fuerte y a veces con moco.
+        - Episodios de diarrea aproximadamente 4 a 5 veces al día.
+        - Abdomen visiblemente distendido. Disminución de la actividad. Pérdida de peso.
+        - Pelaje opaco y crecimiento más lento comparado con otros gatitos de su edad.
+        - Apetito irregular. Sin vómitos frecuentes, sin sangre en heces.
+        - Adoptado hace 3 semanas de un refugio con alta densidad de animales y areneros compartidos.
+        - Antecedentes de diarreas en otros gatitos del refugio.
+        - Esterilizado hace 15 días. Vacunación incompleta. Desparasitación interna desconocida.
+        - Convive con otro gato adulto aparentemente sano. Uso compartido de arenero.
+        - Acceso ocasional al exterior, tierra del jardín e insectos.
         """,
+        "diagnosticos_diferenciales": [
+            "Enteritis parasitaria (Toxocara cati)",
+            "Giardiasis",
+            "Coccidiosis (Cystoisospora)",
+            "Enteritis bacteriana",
+            "Intolerancia alimenticia",
+        ],
         "examen_fisiologico": {
             "constantes": {
-                "Frecuencia Cardíaca": "195 lpm",
+                "Temperatura":            "38.8 °C",
+                "Frecuencia Cardíaca":    "175 lpm",
                 "Frecuencia Respiratoria": "36 rpm",
-                "Temperatura": "38.4 °C",
-                "TLLC": "2.5 segundos (deshidratación leve)",
-                "Mucosas": "Ligeramente secas",
-                "Linfonodos": "Mesentéricos reactivos"
+                "Condición Corporal":     "2/5",
+                "TLLC":                   "1.5 segundos",
+                "Mucosas":                "Rosadas",
             },
-            "hallazgos": "Abdomen distendido, timpanismo a la percusión, asas intestinales engrosadas a la palpación con dolor leve."
+            "hallazgos": (
+                "Abdomen distendido. Leve dolor a la palpación abdominal. "
+                "Aumento de ruidos intestinales. "
+                "Deshidratación leve estimada 5%. "
+                "Pelaje opaco. Ligera pérdida de masa corporal. Estado de alerta conservado."
+            ),
         },
         "examenes_complementarios": {
-            "Coprológico por Flotación": "Presencia masiva de ooquistes de Isospora spp y trofozoítos de Giardia lamblia.",
-            "Ecografía Abdominal": "Engrosamiento generalizado de la pared intestinal compatible con enteritis difusa moderada.",
-            "Hemograma": "Eosinofilia moderada y deshidratación leve."
-        }
-    }
+            "Hemograma Completo": (
+                "Leucocitos totales: 17,800 /µL — Neutrófilos: 11,200 /µL — Eosinófilos: 1,800 /µL — Hematocrito: 33%. "
+                "Interpretación: Eosinofilia compatible con respuesta inflamatoria asociada a parasitosis intestinal."
+            ),
+            "Coproparasitario por Flotación": (
+                "Parásito identificado: Toxocara cati. "
+                "Huevos ovalados con pared gruesa y superficie rugosa. "
+                "Carga parasitaria ALTA (+++)."
+            ),
+            "Ecografía Abdominal": (
+                "Engrosamiento de pared intestinal compatible con enteritis difusa. "
+                "Nódulos linfáticos mesentéricos reactivos. Sin líquido libre."
+            ),
+        },
+        "plan_terapeutico": {
+            "medicamentos": ["febendazol", "pamoato de pirantel", "rehidratación oral"],
+            "indicaciones": "Dieta digestible temporal. Repetir coproparasitario en 3 semanas. Higiene estricta de arenero.",
+        },
+        "diagnostico_definitivo": "Enteritis parasitaria felina causada por Toxocara cati.",
+        "palabras_clave_diagnostico": ["toxocara", "enteritis", "parasit", "nematodo"],
+        "evolucion_cronologica": [
+            { "dias": "Día 1–3", "manifestacion": "Heces blandas" },
+            { "dias": "Día 4–6", "manifestacion": "Diarrea acuosa con olor fuerte" },
+            { "dias": "Día 7–8", "manifestacion": "Aumento de frecuencia defecatoria (4-5 veces/día)" },
+            { "dias": "Día 9–10","manifestacion": "Abdomen distendido, letargia leve y pérdida de peso" },
+        ],
+    },
 }
