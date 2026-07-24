@@ -1,9 +1,10 @@
 // src/components/PlanTratamiento.jsx
 import React, { useState } from 'react';
 import { UI_STYLES } from '../styles';
+import { API_BASE_URL } from '../constantes';
 import PlanFarmacologico from './PlanFarmacologico';
 
-export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalificar }) {
+export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalificar, resultadoAnamnesis, resultadoExamen, nombreEstudiante }) {
   const [diagnostico, setDiagnostico] = useState('');
   const [tratamiento, setTratamiento] = useState('');
   const [resultadoFarmacos, setResultadoFarmacos] = useState({ puntaje: 0, detalle: '' });
@@ -28,15 +29,43 @@ export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalifi
     // Plan de Manejo Farmacológico: 20% del total, escalado desde el puntaje 0-100 del módulo de fármacos
     const notaFarmaco = Math.round((resultadoFarmacos.puntaje / 100) * 20);
 
+    // Anamnesis: 25% del total, escalado desde el puntaje 0-100 calculado en AnamnesisChat
+    // (ya no depende de si acertó el diagnóstico — ver evaluarTemasCubiertos en utils/evaluacionClinica.js)
+    const notaAnamnesis = Math.round(((resultadoAnamnesis?.puntaje ?? 0) / 100) * 25);
+
+    // Signos clínicos: 25% del total, escalado desde el puntaje 0-100 calculado en ExamenFisico
+    // (ya no depende de si acertó el diagnóstico — ver evaluarManiobra/evaluarReporteLibre)
+    const notaExamen = Math.round(((resultadoExamen?.puntaje ?? 0) / 100) * 25);
+
+    const criterios = [
+      { nombre: "Identificó signos clínicos", peso: "25%", nota: notaExamen, detalle: resultadoExamen?.detalle },
+      { nombre: "Anamnesis e Interrogatorio Dirigido", peso: "25%", nota: notaAnamnesis, detalle: resultadoAnamnesis?.detalle },
+      { nombre: "Diagnóstico Nosológico Exacto", peso: "30%", nota: scoreDiag },
+      { nombre: "Plan de Manejo Farmacológico", peso: "20%", nota: notaFarmaco, detalle: resultadoFarmacos.detalle }
+    ];
+    const puntajeTotal = scoreDiag + notaFarmaco + notaAnamnesis + notaExamen;
+
+    // Envío del reporte al backend para el panel del profesor. Es "fire and
+    // forget": si falla (backend caído, sin red, etc.) no debe bloquear ni
+    // afectar la calificación que ve el estudiante — solo se registra en
+    // consola para que el profesor/desarrollador lo note.
+    fetch(`${API_BASE_URL}/api/reportes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre_estudiante: nombreEstudiante || 'Sin nombre',
+        id_caso: idCaso,
+        dificultad,
+        puntaje_total: puntajeTotal,
+        diagnostico_correcto: correctoStr,
+        criterios,
+      }),
+    }).catch((err) => console.error('No se pudo enviar el reporte al backend:', err));
+
     alCalificar({
-      puntajeTotal: scoreDiag + notaFarmaco,
+      puntajeTotal,
       diagnosticoCorrecto: correctoStr,
-      criterios: [
-        { nombre: "Identificó signos clínicos", peso: "25%", nota: scoreDiag > 0 ? 25 : 0 },
-        { nombre: "Anamnesis e Interrogatorio Dirigido", peso: "25%", nota: scoreDiag > 0 ? 20 : 0 },
-        { nombre: "Diagnóstico Nosológico Exacto", peso: "30%", nota: scoreDiag },
-        { nombre: "Plan de Manejo Farmacológico", peso: "20%", nota: notaFarmaco, detalle: resultadoFarmacos.detalle }
-      ]
+      criterios,
     });
   };
 

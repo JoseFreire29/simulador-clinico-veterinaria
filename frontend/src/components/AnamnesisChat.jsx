@@ -1,6 +1,7 @@
 // src/components/AnamnesisChat.jsx
 import React, { useState, useEffect, useRef } from 'react';
 import { API_BASE_URL } from '../constantes';
+import { evaluarTemasCubiertos } from '../utils/evaluacionClinica';
 
 function BurbujaMensaje({ mensaje, nombreTutor }) {
   const esEstudiante = mensaje.rol === 'estudiante';
@@ -62,7 +63,7 @@ function EstadoEscribiendo() {
   );
 }
 
-export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombreTutor }) {
+export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombreTutor, infoCaso, onResultado }) {
   const [input, setInput]     = useState('');
   const [loading, setLoading] = useState(false);
   const bottomRef             = useRef(null);
@@ -70,6 +71,30 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [mensajes, loading]);
+
+  // ---- Cálculo de resultado/puntaje de la anamnesis, se reporta al padre (App.jsx) ----
+  useEffect(() => {
+    if (!onResultado) return;
+
+    const preguntasEstudiante = mensajes
+      .filter((m) => m.rol === 'estudiante')
+      .map((m) => m.texto);
+
+    const temasClave = infoCaso?.temas_clave_anamnesis || [];
+    const resultado = evaluarTemasCubiertos(preguntasEstudiante, temasClave);
+
+    onResultado({
+      puntaje: resultado.puntaje,
+      detalle: temasClave.length > 0
+        ? `${resultado.temasCubiertos}/${resultado.totalTemas} temas clave indagados en la anamnesis.`
+        : 'Este caso todavía no tiene temas de anamnesis configurados.',
+    });
+  }, [mensajes, infoCaso, onResultado]);
+
+  // Un poco más largo que el timeout del backend (20s) para darle tiempo a
+  // que el backend responda primero con su propio error 504 si Ollama se
+  // cuelga — así el mensaje que ve el estudiante es siempre el más específico.
+  const TIMEOUT_FRONTEND_MS = 25000;
 
   const handleEnviar = async (e) => {
     e.preventDefault();
@@ -79,16 +104,34 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
     setInput('');
     setLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_FRONTEND_MS);
+
     try {
       const res = await fetch(`${API_BASE_URL}/api/anamnesis/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id_caso: idCaso, mensaje_estudiante: input }),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        const mensajeError = res.status === 504
+          ? 'El tutor está tardando demasiado en responder. Verifica que Ollama esté corriendo e intenta de nuevo.'
+          : 'Ocurrió un error al conectar con el tutor. Intenta de nuevo.';
+        onNuevoMensaje(prev => [...prev, { rol: 'sistema', texto: mensajeError }]);
+        return;
+      }
+
       const data = await res.json();
       onNuevoMensaje(prev => [...prev, { rol: 'tutor', texto: data.respuesta_tutor }]);
-    } catch {
-      onNuevoMensaje(prev => [...prev, { rol: 'sistema', texto: 'Error de conexión con el backend.' }]);
+    } catch (err) {
+      clearTimeout(timeoutId);
+      const mensajeError = err.name === 'AbortError'
+        ? 'El tutor no respondió a tiempo. Verifica que el servicio esté disponible e intenta de nuevo.'
+        : 'Error de conexión con el backend.';
+      onNuevoMensaje(prev => [...prev, { rol: 'sistema', texto: mensajeError }]);
     } finally {
       setLoading(false);
     }

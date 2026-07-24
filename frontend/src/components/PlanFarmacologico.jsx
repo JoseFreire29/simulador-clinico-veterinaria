@@ -1,6 +1,7 @@
 // src/components/PlanFarmacologico.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { UI_STYLES } from '../styles';
+import { DIFICULTAD, API_BASE_URL } from '../constantes';
 
 const NOMBRES_CATEGORIA = {
   analgesico: 'Analgésico', antiemetico: 'Antiemético', antibiotico: 'Antibiótico',
@@ -43,8 +44,8 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
   const pesoPaciente = useMemo(() => parsearPeso(infoCaso?.peso), [infoCaso]);
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/farmacos').then(r => r.json()).then(setFarmacos).catch(console.error);
-    fetch(`http://127.0.0.1:8000/api/caso/${idCaso}/farmacos`).then(r => r.json()).then(setRequisitos).catch(console.error);
+    fetch(`${API_BASE_URL}/api/farmacos`).then(r => r.json()).then(setFarmacos).catch(console.error);
+    fetch(`${API_BASE_URL}/api/caso/${idCaso}/farmacos`).then(r => r.json()).then(setRequisitos).catch(console.error);
   }, [idCaso]);
 
   const todosLosFarmacosCorrectos = useMemo(() => {
@@ -71,12 +72,12 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
     if (!onResultado) return;
     const totalCategorias = requisitos.categorias_necesarias.length || 1;
 
-    if (dificultad === '1') {
+    if (dificultad === DIFICULTAD.ASISTIDO) {
       onResultado({ puntaje: 100, detalle: 'Modo asistido: fármacos y dosis calculados automáticamente por el sistema.' });
       return;
     }
 
-    if (dificultad === '2') {
+    if (dificultad === DIFICULTAD.ESTANDAR) {
       const cubiertas = categoriasNecesariasCubiertas.length;
       const seleccionesInvalidas = seleccionados.filter(id => !esValido(id)).length;
       const puntajeBase = (cubiertas / totalCategorias) * 100;
@@ -88,7 +89,7 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
       return;
     }
 
-    if (dificultad === '3') {
+    if (dificultad === DIFICULTAD.CRITICO) {
       // Modo crítico: se evalúa igual (fármaco + categoría), pero sin feedback visual durante la selección.
       const cubiertas = categoriasNecesariasCubiertas.length;
       const seleccionesInvalidas = seleccionados.filter(id => !esValido(id)).length;
@@ -105,8 +106,8 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
   const listaFarmacos = Object.entries(farmacos).map(([id, f]) => ({ id, ...f }));
   const sinRequisitos = requisitos.categorias_necesarias.length === 0;
 
-  // ---------------- NIVEL BAJO: mostrar directo ----------------
-  if (dificultad === '1') {
+  // ---------------- NIVEL ASISTIDO: mostrar directo ----------------
+  if (dificultad === DIFICULTAD.ASISTIDO) {
     return (
       <section>
         <h3 style={UI_STYLES.sectionTitle}>💊 Plan Farmacológico (Asistido)</h3>
@@ -132,10 +133,10 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
     );
   }
 
-  // ---------------- NIVEL MEDIO Y ALTO: selección libre ----------------
+  // ---------------- NIVEL ESTÁNDAR Y CRÍTICO: selección libre ----------------
   return (
     <section>
-      <h3 style={UI_STYLES.sectionTitle}>💊 Plan Farmacológico ({dificultad === '2' ? 'Estándar' : 'Crítico'})</h3>
+      <h3 style={UI_STYLES.sectionTitle}>💊 Plan Farmacológico ({dificultad === DIFICULTAD.ESTANDAR ? 'Estándar' : 'Crítico'})</h3>
       <p style={{ fontSize: '13px', color: '#667085', marginBottom: '12px' }}>
         Selecciona los fármacos que consideres parte del tratamiento de este paciente.
       </p>
@@ -143,7 +144,7 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px', marginBottom: '16px' }}>
         {listaFarmacos.map(f => {
           const marcado = seleccionados.includes(f.id);
-          const mostrarColor = dificultad === '2' && validado && marcado;
+          const mostrarColor = dificultad === DIFICULTAD.ESTANDAR && validado && marcado;
           const colorBorde = mostrarColor ? (esValido(f.id) ? '#10b981' : '#f43f5e') : (marcado ? '#00bfa5' : '#262c3a');
           return (
             <label key={f.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', borderRadius: '8px', backgroundColor: '#1f242f', border: `1.5px solid ${colorBorde}`, cursor: 'pointer', fontSize: '13px' }}>
@@ -154,7 +155,7 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
         })}
       </div>
 
-      {dificultad === '2' && (
+      {dificultad === DIFICULTAD.ESTANDAR && (
         <>
           <button type="button" onClick={() => setValidado(true)}
             style={{ backgroundColor: '#1f242f', color: '#00bfa5', border: '1px solid #00bfa5', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', marginBottom: '16px' }}>
@@ -170,12 +171,16 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
               <div key={cat} style={{ backgroundColor: '#1f242f', padding: '14px', borderRadius: '8px', marginBottom: '10px' }}>
                 <strong>{f.nombre}</strong> — Calculadora de dosis
                 <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  <input type="number" placeholder="Peso (kg)" defaultValue={pesoPaciente || ''}
+                  <label htmlFor={`peso-${cat}`} style={{ display: 'none' }}>Peso del paciente en kg</label>
+                  <input id={`peso-${cat}`} type="number" placeholder="Peso (kg)" defaultValue={pesoPaciente || ''}
                     onChange={(e) => setPesosCalculadora(prev => ({ ...prev, [cat]: parseFloat(e.target.value) || 0 }))}
                     style={{ width: '120px', padding: '8px', borderRadius: '6px', backgroundColor: '#0c111d', color: '#fff', border: '1px solid #262c3a' }} />
                   {necesitaDeshidratacion && (
-                    <input type="number" placeholder="% Deshidratación" onChange={(e) => setDeshidratacion(e.target.value)}
-                      style={{ width: '150px', padding: '8px', borderRadius: '6px', backgroundColor: '#0c111d', color: '#fff', border: '1px solid #262c3a' }} />
+                    <>
+                      <label htmlFor={`deshidratacion-${cat}`} style={{ display: 'none' }}>Porcentaje de deshidratación</label>
+                      <input id={`deshidratacion-${cat}`} type="number" placeholder="% Deshidratación" onChange={(e) => setDeshidratacion(e.target.value)}
+                        style={{ width: '150px', padding: '8px', borderRadius: '6px', backgroundColor: '#0c111d', color: '#fff', border: '1px solid #262c3a' }} />
+                    </>
                   )}
                 </div>
                 <div style={{ fontSize: '13px', color: '#00bfa5', marginTop: '8px' }}>
@@ -187,16 +192,18 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
         </>
       )}
 
-      {dificultad === '3' && seleccionados.length > 0 && (
+      {dificultad === DIFICULTAD.CRITICO && seleccionados.length > 0 && (
         <div style={{ marginTop: '10px' }}>
           <p style={{ fontSize: '13px', color: '#667085' }}>Ingresa manualmente la dosis y duración para cada fármaco elegido (sin calculadora):</p>
           {seleccionados.map(id => (
             <div key={id} style={{ display: 'flex', gap: '10px', marginBottom: '8px', alignItems: 'center' }}>
               <span style={{ width: '180px', fontSize: '13px' }}>{farmacos[id]?.nombre}</span>
-              <input type="text" placeholder="Dosis (ej: 240 mg PO)"
+              <label htmlFor={`dosis-${id}`} style={{ display: 'none' }}>Dosis para {farmacos[id]?.nombre}</label>
+              <input id={`dosis-${id}`} type="text" placeholder="Dosis (ej: 240 mg PO)"
                 onChange={(e) => setEntradaManual(prev => ({ ...prev, [id]: { ...prev[id], dosis: e.target.value } }))}
                 style={{ flex: 1, padding: '8px', borderRadius: '6px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a' }} />
-              <input type="text" placeholder="Días"
+              <label htmlFor={`dias-${id}`} style={{ display: 'none' }}>Días de tratamiento para {farmacos[id]?.nombre}</label>
+              <input id={`dias-${id}`} type="text" placeholder="Días"
                 onChange={(e) => setEntradaManual(prev => ({ ...prev, [id]: { ...prev[id], dias: e.target.value } }))}
                 style={{ width: '80px', padding: '8px', borderRadius: '6px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a' }} />
             </div>
@@ -205,4 +212,4 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
       )}
     </section>
   );
-}   
+}
