@@ -9,20 +9,12 @@
 /**
  * Evalúa cuántos "temas clave" de anamnesis cubrió el estudiante,
  * buscando coincidencias de palabras clave dentro de sus preguntas.
- *
- * @param {string[]} preguntasEstudiante - Textos de las preguntas del
- *   estudiante (NO incluir las respuestas del tutor/IA).
- * @param {Array<{tema: string, palabras_clave: string[]}>} temasClave -
- *   Lista de temas esperados para el caso actual (viene de casos.py).
- * @returns {{ puntaje: number, temasCubiertos: number, totalTemas: number, temasFaltantes: string[] }}
  */
 export function evaluarTemasCubiertos(preguntasEstudiante, temasClave) {
   if (!temasClave || temasClave.length === 0) {
     return { puntaje: 0, temasCubiertos: 0, totalTemas: 0, temasFaltantes: [] };
   }
 
-  // Unimos todas las preguntas en un solo texto para buscar coincidencias
-  // sin importar en qué mensaje específico se mencionó cada palabra.
   const textoCompleto = preguntasEstudiante.join(' ').toLowerCase();
 
   const temasFaltantes = [];
@@ -47,13 +39,7 @@ export function evaluarTemasCubiertos(preguntasEstudiante, temasClave) {
 
 /**
  * Evalúa si el texto de UNA maniobra semiológica coincide con alguno de los
- * conceptos de maniobra esperados del caso (usado para decidir qué mostrar
- * en pantalla justo después de ejecutar una maniobra puntual).
- *
- * @param {string} textoManiobra - Lo que escribió el estudiante en este intento.
- * @param {Array<{maniobra: string, palabras_clave: string[]}>} maniobrasEsperadas -
- *   Conceptos de maniobra válidos del caso (viene de casos.py).
- * @returns {{ esRelevante: boolean, concepto: {maniobra: string, palabras_clave: string[], hallazgo?: string}|null }}
+ * conceptos de maniobra esperados del caso.
  */
 export function evaluarManiobra(textoManiobra, maniobrasEsperadas) {
   if (!textoManiobra?.trim()) {
@@ -61,8 +47,6 @@ export function evaluarManiobra(textoManiobra, maniobrasEsperadas) {
   }
 
   if (!maniobrasEsperadas || maniobrasEsperadas.length === 0) {
-    // El caso todavía no tiene maniobras configuradas: no penalizamos
-    // al estudiante por una falta de datos que no depende de él.
     return { esRelevante: true, concepto: null };
   }
 
@@ -80,14 +64,7 @@ export function evaluarManiobra(textoManiobra, maniobrasEsperadas) {
 
 /**
  * Evalúa cuántos conceptos de maniobra distintos cubrió el estudiante a lo
- * largo de TODOS los intentos que hizo (no solo el último), igual que
- * evaluarTemasCubiertos hace con las preguntas de anamnesis.
- *
- * @param {string[]} maniobrasEjecutadas - Textos de cada maniobra que el
- *   estudiante fue agregando a su lista de intentos.
- * @param {Array<{maniobra: string, palabras_clave: string[]}>} maniobrasEsperadas -
- *   Conceptos de maniobra válidos del caso.
- * @returns {{ puntaje: number, maniobrasCubiertas: number, totalManiobras: number, maniobrasFaltantes: string[] }}
+ * largo de TODOS los intentos que hizo.
  */
 export function evaluarManiobrasCubiertas(maniobrasEjecutadas, maniobrasEsperadas) {
   if (!maniobrasEsperadas || maniobrasEsperadas.length === 0) {
@@ -119,10 +96,6 @@ export function evaluarManiobrasCubiertas(maniobrasEjecutadas, maniobrasEsperada
 /**
  * Evalúa un reporte semiológico libre (modo Crítico del examen físico)
  * contando cuántos hallazgos clave del caso aparecen en el texto redactado.
- *
- * @param {string} textoReporte - Lo que redactó el estudiante.
- * @param {string[]} hallazgosClave - Palabras/frases clave esperadas del caso.
- * @returns {{ puntaje: number, hallazgosCubiertos: number, totalHallazgos: number }}
  */
 export function evaluarReporteLibre(textoReporte, hallazgosClave) {
   if (!hallazgosClave || hallazgosClave.length === 0) {
@@ -142,4 +115,59 @@ export function evaluarReporteLibre(textoReporte, hallazgosClave) {
   const puntaje = Math.round((hallazgosCubiertos / totalHallazgos) * 100);
 
   return { puntaje, hallazgosCubiertos, totalHallazgos };
+}
+
+/**
+ * Evalúa el diagnóstico definitivo que escribió el estudiante contra las
+ * palabras clave del caso. "diagnostico_definitivo" y
+ * "palabras_clave_diagnostico" ya vienen listos en infoCaso (definidos en
+ * casos.py) — antes esto vivía hardcodeado como un if/else por caso
+ * dentro de PlanTratamiento.jsx; ahora es una función pura y genérica que
+ * sirve para cualquier caso nuevo que se agregue, sin tocar el componente.
+ */
+export function evaluarDiagnostico(textoDiagnostico, infoCaso, pesoMaximo) {
+  const diagnosticoCorrecto = infoCaso?.diagnostico_definitivo ?? '';
+  const palabrasClave = infoCaso?.palabras_clave_diagnostico ?? [];
+
+  if (!textoDiagnostico?.trim() || palabrasClave.length === 0) {
+    return { nota: 0, diagnosticoCorrecto };
+  }
+
+  const textoNormalizado = textoDiagnostico.toLowerCase();
+  const acerto = palabrasClave.some((palabra) => textoNormalizado.includes(palabra.toLowerCase()));
+
+  return { nota: acerto ? pesoMaximo : 0, diagnosticoCorrecto };
+}
+
+/**
+ * Evalúa cuántos exámenes complementarios necesarios pidió el estudiante y
+ * cuántos innecesarios pidió de más, y calcula la nota de ese criterio con
+ * la fórmula "cobertura menos penalización":
+ *
+ *   nota = (relevantesPedidos / requeridos) × pesoMaximo
+ *          − (innecesariosPedidos × penalizacionPorInnecesario)
+ *
+ * nunca por debajo de 0.
+ */
+export function evaluarExamenesComplementarios(historialExamenes, infoCaso, pesoMaximo, penalizacionPorInnecesario) {
+  const examenesRequeridos = Object.keys(infoCaso?.examenes_complementarios || {});
+  const historial = historialExamenes || [];
+  const examenesRelevantesPedidos = historial.filter((h) => h.es_relevante);
+  const examenesInnecesariosPedidos = historial.filter((h) => !h.es_relevante);
+  const examenesFaltantes = examenesRequeridos.filter(
+    (nombreRequerido) => !examenesRelevantesPedidos.some((h) => h.nombre === nombreRequerido)
+  );
+
+  const cobertura = examenesRequeridos.length > 0
+    ? examenesRelevantesPedidos.length / examenesRequeridos.length
+    : 1;
+  const notaBruta = cobertura * pesoMaximo - (examenesInnecesariosPedidos.length * penalizacionPorInnecesario);
+  const nota = Math.max(0, Math.round(notaBruta));
+
+  const detalle = examenesRequeridos.length === 0
+    ? 'Este caso no tenía exámenes complementarios definidos.'
+    : `Pediste ${examenesRelevantesPedidos.length}/${examenesRequeridos.length} exámenes necesarios` +
+      (examenesInnecesariosPedidos.length > 0 ? ` y ${examenesInnecesariosPedidos.length} innecesario(s).` : '.');
+
+  return { nota, detalle, examenesRequeridos, examenesRelevantesPedidos, examenesInnecesariosPedidos, examenesFaltantes };
 }

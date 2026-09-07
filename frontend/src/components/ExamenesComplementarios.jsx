@@ -1,133 +1,228 @@
 // src/components/ExamenesComplementarios.jsx
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { API_BASE_URL, DIFICULTAD } from '../constantes';
 
-const ICONO_EXAMEN = {
-  'Hemograma':          '🩸',
-  'Radiografía':        '🫁',
-  'PCR':                '🧬',
-  'Raspado':            '🔬',
-  'Lámpara':            '💡',
-  'Ecografía':          '📡',
-  'Coproparasitario':   '🔬',
-  'Test':               '🧪',
-};
+// Una fila del formulario = un examen del catálogo. TODA la fila es el
+// área clickeable (role="checkbox" en el div contenedor), no solo un
+// cuadradito chico — mejor UX en desktop y sobre todo en mobile. Se
+// mantiene la semántica accesible: role, aria-checked, aria-label, y
+// soporte de teclado (Tab + Enter/Espacio), igual que un checkbox real.
+function ItemExamen({ item, dificultad, resultadoHistorial, onSolicitar, cargando }) {
+  const [expandido, setExpandido] = useState(false);
+  const solicitado = !!resultadoHistorial;
+  const disabled = solicitado || cargando;
 
-function iconoParaExamen(nombre) {
-  const match = Object.keys(ICONO_EXAMEN).find(k => nombre.includes(k));
-  return match ? ICONO_EXAMEN[match] : '🧪';
-}
+  let colorIndicador = '#00bfa5';
+  if (solicitado && dificultad === DIFICULTAD.ASISTIDO) {
+    colorIndicador = resultadoHistorial.es_relevante ? '#10b981' : '#f43f5e';
+  }
 
-function ResultadoExamen({ item, indice }) {
-  const [visible, setVisible] = useState(false);
-
-  return (
-    <li style={{ backgroundColor: '#1f242f', borderRadius: '10px', border: '1px solid #262c3a', overflow: 'hidden' }}>
-      {/* Cabecera del resultado */}
-      <button
-        onClick={() => setVisible(v => !v)}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', backgroundColor: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-      >
-        <span style={{ fontSize: '22px' }}>{iconoParaExamen(item.nombre)}</span>
-        <div style={{ flex: 1 }}>
-          <p style={{ margin: 0, fontSize: '14px', fontWeight: '600', color: '#10b981' }}>{item.nombre}</p>
-          <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#667085' }}>
-            Resultado disponible — {visible ? 'click para ocultar' : 'click para ver'}
-          </p>
-        </div>
-        <span style={{ color: '#667085', fontSize: '18px', transition: 'transform 0.2s', transform: visible ? 'rotate(180deg)' : 'rotate(0deg)' }}>
-          ▾
-        </span>
-      </button>
-
-      {/* Resultado expandible */}
-      {visible && (
-        <div style={{ padding: '0 16px 16px 50px', borderTop: '1px solid #262c3a' }}>
-          <p style={{ margin: '12px 0 0 0', fontSize: '13.5px', color: '#e4e7ec', lineHeight: '1.6' }}>
-            {item.info}
-          </p>
-        </div>
-      )}
-    </li>
-  );
-}
-
-export default function ExamenesComplementarios({ info }) {
-  const [seleccionado, setSeleccionado] = useState('');
-  const [historial, setHistorial]       = useState([]);
-
-  const examenesDisponibles = info?.examenes_complementarios ?? {};
-  const examenesRestantes   = Object.keys(examenesDisponibles).filter(
-    k => !historial.some(h => h.nombre === k)
-  );
-
-  const handleSolicitud = (e) => {
-    e.preventDefault();
-    if (!seleccionado) return;
-    setHistorial(prev => [...prev, { nombre: seleccionado, info: examenesDisponibles[seleccionado] }]);
-    setSeleccionado('');
+  const manejarClick = () => {
+    if (disabled) return;
+    onSolicitar(item.id);
   };
 
   return (
-    <section aria-labelledby="titulo-complementarios">
-      <h3
-        id="titulo-complementarios"
-        style={{ color: '#00bfa5', margin: '0 0 20px 0', fontSize: '16px', fontWeight: '600' }}
+    <div style={{ border: `1.5px solid ${solicitado ? colorIndicador : '#262c3a'}`, borderRadius: '8px', marginBottom: '8px', overflow: 'hidden', backgroundColor: '#1f242f' }}>
+      <div
+        role="checkbox"
+        aria-checked={solicitado}
+        aria-label={`Solicitar ${item.nombre}`}
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+        onClick={manejarClick}
+        onKeyDown={(e) => {
+          if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            manejarClick();
+          }
+        }}
+        style={{
+          display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px',
+          cursor: disabled ? 'default' : 'pointer',
+        }}
       >
-        🔬 Pruebas Diagnósticas Complementarias
-      </h3>
+        <span
+          aria-hidden="true"
+          style={{
+            width: '18px', height: '18px', borderRadius: '4px', flexShrink: 0,
+            border: `2px solid ${solicitado ? colorIndicador : '#667085'}`,
+            backgroundColor: solicitado ? colorIndicador : 'transparent',
+          }}
+        />
+        <span style={{ flex: 1, fontSize: '13.5px', color: '#e4e7ec' }}>{item.nombre}</span>
 
-      {/* Selector de examen */}
-      <div style={{ backgroundColor: '#1f242f', padding: '16px', borderRadius: '10px', border: '1px solid #262c3a', marginBottom: '24px' }}>
-        <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          Solicitar Examen
-        </p>
-        <form onSubmit={handleSolicitud} style={{ display: 'flex', gap: '10px' }}>
-          <select
-            id="select-examen"
-            value={seleccionado}
-            onChange={(e) => setSeleccionado(e.target.value)}
-            style={{ flexGrow: 1, padding: '12px 16px', borderRadius: '8px', backgroundColor: '#0c111d', color: examenesRestantes.length ? '#fff' : '#667085', border: '1px solid #262c3a', outline: 'none', fontSize: '14px', cursor: 'pointer' }}
-          >
-            <option value="">
-              {examenesRestantes.length
-                ? `— Seleccionar examen (${examenesRestantes.length} disponibles) —`
-                : '— Todos los exámenes solicitados —'}
-            </option>
-            {examenesRestantes.map(key => (
-              <option key={key} value={key} style={{ backgroundColor: '#161b26' }}>{key}</option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={!seleccionado}
-            style={{ backgroundColor: seleccionado ? '#10b981' : '#1f242f', color: seleccionado ? '#fff' : '#667085', border: 'none', padding: '0 20px', borderRadius: '8px', fontWeight: '700', cursor: seleccionado ? 'pointer' : 'not-allowed', fontSize: '14px', transition: 'all 0.15s ease', whiteSpace: 'nowrap' }}
-          >
-            Solicitar 🧪
-          </button>
-        </form>
-      </div>
-
-      {/* Historial de resultados */}
-      <div aria-live="polite">
-        {historial.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#667085', backgroundColor: '#1f242f', borderRadius: '10px', border: '1px dashed #262c3a' }}>
-            <div style={{ fontSize: '36px', marginBottom: '10px' }}>📋</div>
-            <p style={{ margin: 0, fontSize: '13px' }}>Ningún examen solicitado aún.</p>
-            <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#4a5568' }}>Selecciona una prueba para ver su resultado.</p>
-          </div>
-        ) : (
-          <>
-            <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Resultados ({historial.length})
-            </p>
-            <ul style={{ padding: 0, margin: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {historial.map((item, i) => (
-                <ResultadoExamen key={i} item={item} indice={i} />
-              ))}
-            </ul>
-          </>
+        {solicitado && dificultad === DIFICULTAD.ASISTIDO && (
+          <span style={{ fontSize: '16px' }}>{resultadoHistorial.es_relevante ? '✅' : '❌'}</span>
+        )}
+        {solicitado && dificultad !== DIFICULTAD.ASISTIDO && (
+          <span style={{ fontSize: '10.5px', color: '#667085', fontStyle: 'italic' }}>Solicitado</span>
         )}
       </div>
+
+      {solicitado && resultadoHistorial.resultado && (
+        <div style={{ padding: '0 14px 12px 14px' }}>
+          <button
+            onClick={() => setExpandido((v) => !v)}
+            style={{ fontSize: '11px', color: '#00bfa5', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+          >
+            {expandido ? '▲ Ocultar resultado' : '▼ Ver resultado'}
+          </button>
+          {expandido && (
+            <div style={{ marginTop: '8px', padding: '10px 12px', backgroundColor: '#0c111d', borderLeft: '3px solid #00bfa5', borderRadius: '6px' }}>
+              <p style={{ margin: '0 0 6px 0', fontSize: '12.5px', color: '#cbd5e1', lineHeight: '1.5' }}>{resultadoHistorial.resultado}</p>
+              {resultadoHistorial.interpretacion && (
+                <p style={{ margin: 0, fontSize: '12px', color: '#00bfa5', lineHeight: '1.5' }}>
+                  <strong>Interpretación:</strong> {resultadoHistorial.interpretacion}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {solicitado && dificultad === DIFICULTAD.ASISTIDO && !resultadoHistorial.es_relevante && (
+        <p style={{ margin: '0 14px 12px 14px', fontSize: '12px', color: '#f43f5e' }}>
+          Examen innecesario para este caso — no se obtuvo resultado.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export default function ExamenesComplementarios({
+  idCaso,
+  dificultad,
+  completado,
+  onCompletar,
+  historial,
+  setHistorial,
+}) {
+  const [catalogo, setCatalogo] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/examenes`)
+      .then((res) => res.json())
+      .then(setCatalogo)
+      .catch(() => setError('No se pudo cargar el catálogo de exámenes.'));
+  }, []);
+
+  const categorias = useMemo(() => {
+    if (!catalogo) return {};
+    const agrupado = {};
+    Object.entries(catalogo).forEach(([id, datos]) => {
+      if (!agrupado[datos.categoria]) agrupado[datos.categoria] = [];
+      agrupado[datos.categoria].push({ id, ...datos });
+    });
+    return agrupado;
+  }, [catalogo]);
+
+  const historialPorId = useMemo(() => {
+    const mapa = {};
+    historial.forEach((h) => { mapa[h.examen_id] = h; });
+    return mapa;
+  }, [historial]);
+
+  const hayExamenIncorrecto =
+    dificultad === DIFICULTAD.ASISTIDO && historial.some((h) => h.es_relevante === false);
+
+  const handleSolicitar = async (examenId) => {
+    if (historialPorId[examenId] || cargando) return;
+    setCargando(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/caso/${idCaso}/examen`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id_caso: idCaso, examen_id: examenId, dificultad }),
+      });
+      if (!res.ok) throw new Error('Error al solicitar el examen');
+      const datos = await res.json();
+      setHistorial((prev) => [...prev, datos]);
+    } catch {
+      setError('No se pudo solicitar el examen. Verifica que el backend esté corriendo.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  const puedeCompletar = historial.length > 0 && !hayExamenIncorrecto;
+
+  if (!catalogo) {
+    return (
+      <div style={{ textAlign: 'center', padding: '40px', color: '#667085' }}>
+        <div style={{ fontSize: '40px', marginBottom: '12px' }}>⏳</div>
+        <p>Cargando catálogo de exámenes...</p>
+      </div>
+    );
+  }
+
+  return (
+    <section aria-labelledby="titulo-complementarios">
+      <h3 id="titulo-complementarios" style={{ color: '#00bfa5', margin: '0 0 8px 0', fontSize: '16px', fontWeight: '600' }}>
+        🔬 Exámenes Complementarios
+      </h3>
+      <p style={{ margin: '0 0 20px 0', fontSize: '12px', color: '#667085' }}>
+        Marca los exámenes que consideres necesarios, como en una hoja de pedido real.
+        Este criterio pesa 15% de tu nota final.
+      </p>
+
+      {error && (
+        <div style={{ padding: '10px 14px', backgroundColor: '#0c111d', border: '1px solid #f43f5e', borderRadius: '8px', marginBottom: '16px', color: '#f43f5e', fontSize: '13px' }}>
+          ⚠️ {error}
+        </div>
+      )}
+
+      {Object.entries(categorias).map(([nombreCategoria, items]) => (
+        <div key={nombreCategoria} style={{ marginBottom: '20px' }}>
+          <p style={{ margin: '0 0 8px 0', fontSize: '11px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            {nombreCategoria}
+          </p>
+          {items.map((item) => (
+            <ItemExamen
+              key={item.id}
+              item={item}
+              dificultad={dificultad}
+              resultadoHistorial={historialPorId[item.id]}
+              onSolicitar={handleSolicitar}
+              cargando={cargando}
+            />
+          ))}
+        </div>
+      ))}
+
+      {hayExamenIncorrecto && (
+        <div style={{ padding: '12px 16px', backgroundColor: '#0c111d', border: '1px solid #f43f5e', borderRadius: '8px', marginBottom: '16px' }}>
+          <p style={{ margin: '0 0 8px 0', color: '#f43f5e', fontWeight: '600', fontSize: '13.5px' }}>
+            ⚠️ Tienes un examen incorrecto solicitado. Revisa tu criterio clínico antes de continuar a Diagnóstico.
+          </p>
+          <button
+            onClick={() => setHistorial([])}
+            style={{ fontSize: '12px', color: '#f43f5e', background: 'none', border: '1px solid #f43f5e', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+          >
+            🔄 Reiniciar selección de exámenes
+          </button>
+        </div>
+      )}
+
+      {!completado ? (
+        <button
+          onClick={onCompletar}
+          disabled={!puedeCompletar}
+          style={{ marginTop: '8px', backgroundColor: puedeCompletar ? '#10b981' : '#1f242f', color: puedeCompletar ? '#fff' : '#667085', border: puedeCompletar ? 'none' : '1px solid #262c3a', padding: '12px 24px', borderRadius: '8px', fontWeight: '700', cursor: puedeCompletar ? 'pointer' : 'not-allowed', fontSize: '14px' }}
+        >
+          ✅ Marcar Exámenes Complementarios como Completados
+        </button>
+      ) : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px', padding: '12px 16px', backgroundColor: '#0c111d', borderRadius: '8px', border: '1px solid #10b981' }}>
+          <span style={{ fontSize: '20px' }}>✅</span>
+          <p style={{ margin: 0, color: '#10b981', fontWeight: '600', fontSize: '14px' }}>
+            Exámenes complementarios registrados — Diagnóstico desbloqueado
+          </p>
+        </div>
+      )}
     </section>
   );
 }

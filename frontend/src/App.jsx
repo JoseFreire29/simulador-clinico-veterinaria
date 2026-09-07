@@ -14,7 +14,6 @@ import ReporteCalificacion from './components/ReporteCalificacion';
 import ModalAccesoDocente from './components/ModalAccesoDocente';
 import PanelProfesor from './components/PanelProfesor';
 
-// ── Componente principal ──────────────────────────────────────────────────────
 export default function App() {
   const [modoProfesor, setModoProfesor]           = useState(false);
   const [mostrarModalAcceso, setMostrarModalAcceso] = useState(false);
@@ -31,6 +30,8 @@ export default function App() {
   const [resultadoExamen, setResultadoExamen] = useState({ puntaje: 0, detalle: '' });
   const [maniobrasEjecutadas, setManiobrasEjecutadas] = useState([]);
   const [libreDescExamen, setLibreDescExamen] = useState('');
+  const [historialExamenes, setHistorialExamenes] = useState([]);
+  const [complementariosCompletado, setComplementariosCompletado] = useState(false);
 
   const preguntasHechas     = mensajesAnamnesis.filter((m) => m.rol === 'estudiante').length;
   const anamnesisCompletada = preguntasHechas >= MIN_PREGUNTAS_ANAMNESIS;
@@ -38,8 +39,9 @@ export default function App() {
   const pestanasHabilitadas = [
     'presentacion',
     'anamnesis',
-    ...(anamnesisCompletada ? ['examen']                           : []),
-    ...(examenCompletado    ? ['complementarios', 'diagnostico']   : []),
+    ...(anamnesisCompletada        ? ['examen']            : []),
+    ...(examenCompletado           ? ['complementarios']   : []),
+    ...(complementariosCompletado  ? ['diagnostico']       : []),
   ];
 
   useEffect(() => {
@@ -57,14 +59,12 @@ export default function App() {
     setResultadoExamen({ puntaje: 0, detalle: '' });
     setManiobrasEjecutadas([]);
     setLibreDescExamen('');
+    setHistorialExamenes([]);
+    setComplementariosCompletado(false);
     setIniciado(false);
     setPestana('presentacion');
   };
 
-  // Botón fijo para entrar al Modo Profesor. Vive solo en la pantalla de
-  // configuración inicial (antes de "Iniciar Simulación Activa") — no se
-  // muestra durante la simulación activa para no superponerse con el header
-  // del caso ni distraer al estudiante mientras trabaja.
   const botonModoProfesor = (
     <button
       onClick={() => setMostrarModalAcceso(true)}
@@ -124,7 +124,12 @@ export default function App() {
           )}
           {anamnesisCompletada && !examenCompletado && (
             <p style={{ fontSize: '12px', color: '#667085', margin: '0 0 16px 0' }}>
-              🩺 Completa el Examen Físico para desbloquear Complementarios y Diagnóstico
+              🩺 Completa el Examen Físico para desbloquear Complementarios
+            </p>
+          )}
+          {examenCompletado && !complementariosCompletado && (
+            <p style={{ fontSize: '12px', color: '#667085', margin: '0 0 16px 0' }}>
+              🔬 Completa los Exámenes Complementarios para desbloquear Diagnóstico
             </p>
           )}
 
@@ -153,7 +158,16 @@ export default function App() {
                 setLibreDesc={setLibreDescExamen}
               />
             )}
-            {pestana === 'complementarios' && <ExamenesComplementarios info={infoCaso} />}
+            {pestana === 'complementarios' && (
+              <ExamenesComplementarios
+                idCaso={casoSeleccionado}
+                dificultad={dificultad}
+                completado={complementariosCompletado}
+                onCompletar={() => setComplementariosCompletado(true)}
+                historial={historialExamenes}
+                setHistorial={setHistorialExamenes}
+              />
+            )}
             {pestana === 'diagnostico' && (
               <PlanTratamiento
                 idCaso={casoSeleccionado}
@@ -163,6 +177,7 @@ export default function App() {
                 resultadoAnamnesis={resultadoAnamnesis}
                 resultadoExamen={resultadoExamen}
                 nombreEstudiante={nombreEstudiante}
+                historialExamenes={historialExamenes}
               />
             )}
           </div>

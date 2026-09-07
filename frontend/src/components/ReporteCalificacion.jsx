@@ -15,20 +15,77 @@ function BarraProgreso({ valor, max = 100 }) {
 function FilaCriterio({ criterio }) {
   const aprobado = criterio.nota > 0;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid #262c3a', gap: '12px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
-        <span style={{ fontSize: '18px' }}>{aprobado ? '✅' : '❌'}</span>
-        <div>
-          <p style={{ margin: 0, fontSize: '14px', color: '#f9fafb' }}>{criterio.nombre}</p>
-          <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#667085' }}>Peso: {criterio.peso}</p>
+    <div style={{ padding: '14px 0', borderBottom: '1px solid #262c3a' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
+          <span style={{ fontSize: '18px' }}>{aprobado ? '✅' : '❌'}</span>
+          <div>
+            <p style={{ margin: 0, fontSize: '14px', color: '#f9fafb' }}>{criterio.nombre}</p>
+            <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#667085' }}>Peso: {criterio.peso}</p>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <BarraProgreso valor={criterio.nota} max={30} />
+          <span style={{ fontWeight: '700', fontSize: '15px', color: aprobado ? PALETTE.success : PALETTE.danger, minWidth: '50px', textAlign: 'right' }}>
+            {criterio.nota} pts
+          </span>
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <BarraProgreso valor={criterio.nota} max={30} />
-        <span style={{ fontWeight: '700', fontSize: '15px', color: aprobado ? PALETTE.success : PALETTE.danger, minWidth: '50px', textAlign: 'right' }}>
-          {criterio.nota} pts
-        </span>
-      </div>
+      {criterio.detalle && (
+        <p style={{ margin: '6px 0 0 28px', fontSize: '12px', color: '#8b93a3' }}>{criterio.detalle}</p>
+      )}
+    </div>
+  );
+}
+
+function RetroalimentacionExamenes({ reporte }) {
+  const requeridos    = reporte.examenesRequeridos || [];
+  const innecesarios  = reporte.examenesInnecesariosPedidos || [];
+  const faltantes     = reporte.examenesFaltantes || [];
+
+  if (requeridos.length === 0) return null;
+
+  return (
+    <div style={{ padding: '14px 16px', backgroundColor: '#0c111d', borderRadius: '8px', marginBottom: '20px', border: '1px solid #262c3a' }}>
+      <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+        🔬 Retroalimentación — Exámenes Complementarios
+      </p>
+
+      {faltantes.length > 0 && (
+        <div style={{ marginBottom: innecesarios.length > 0 ? '12px' : 0 }}>
+          <p style={{ margin: '0 0 4px 0', fontSize: '12.5px', color: '#f43f5e' }}>
+            ❌ Exámenes necesarios que NO solicitaste:
+          </p>
+          <ul style={{ margin: 0, paddingLeft: '18px' }}>
+            {faltantes.map((nombre) => (
+              <li key={nombre} style={{ fontSize: '12.5px', color: '#cbd5e1', marginBottom: '2px' }}>
+                {nombre} — este hallazgo era clave para llegar al diagnóstico y no lo tuviste disponible.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {innecesarios.length > 0 && (
+        <div>
+          <p style={{ margin: '0 0 4px 0', fontSize: '12.5px', color: '#f59e0b' }}>
+            ⚠️ Exámenes que solicitaste sin que aportaran a este cuadro:
+          </p>
+          <ul style={{ margin: 0, paddingLeft: '18px' }}>
+            {innecesarios.map((h, i) => (
+              <li key={`${h.examen_id}-${i}`} style={{ fontSize: '12.5px', color: '#cbd5e1', marginBottom: '2px' }}>
+                {h.nombre} — no evalúa el sistema comprometido en este caso; en la práctica real implica costo y tiempo innecesarios para el paciente.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {faltantes.length === 0 && innecesarios.length === 0 && (
+        <p style={{ margin: 0, fontSize: '12.5px', color: '#10b981' }}>
+          Excelente criterio clínico: pediste exactamente los exámenes que este caso necesitaba, ni de más ni de menos.
+        </p>
+      )}
     </div>
   );
 }
@@ -88,6 +145,8 @@ export default function ReporteCalificacion({ reporte, alReiniciar }) {
           <FilaCriterio key={i} criterio={c} />
         ))}
       </div>
+
+      <RetroalimentacionExamenes reporte={reporte} />
 
       {/* Mensaje final */}
       <div style={{ padding: '14px 16px', backgroundColor: '#0c111d', borderRadius: '8px', marginBottom: '20px', borderLeft: `4px solid ${aprobado ? PALETTE.success : PALETTE.warning}` }}>

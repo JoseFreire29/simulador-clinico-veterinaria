@@ -2,53 +2,58 @@
 import React, { useState } from 'react';
 import { UI_STYLES } from '../styles';
 import { API_BASE_URL } from '../constantes';
+import { evaluarDiagnostico, evaluarExamenesComplementarios } from '../utils/evaluacionClinica';
 import PlanFarmacologico from './PlanFarmacologico';
 
-export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalificar, resultadoAnamnesis, resultadoExamen, nombreEstudiante }) {
+// Pesos de cada criterio (en puntos, sobre 100) y la penalización de
+// Exámenes Complementarios. Cambiar la rúbrica es cambiar estos números
+// — la lógica de cálculo en sí vive en utils/evaluacionClinica.js.
+const PESO_EXAMEN_FISICO      = 20;
+const PESO_ANAMNESIS          = 20;
+const PESO_DIAGNOSTICO        = 25;
+const PESO_FARMACOLOGIA       = 20;
+const PESO_COMPLEMENTARIOS    = 15;
+const PENALIZACION_POR_EXAMEN_INNECESARIO = 3;
+
+export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalificar, resultadoAnamnesis, resultadoExamen, nombreEstudiante, historialExamenes }) {
   const [diagnostico, setDiagnostico] = useState('');
   const [tratamiento, setTratamiento] = useState('');
   const [resultadoFarmacos, setResultadoFarmacos] = useState({ puntaje: 0, detalle: '' });
 
   const procesarEvaluacion = (e) => {
     e.preventDefault();
-    const diagLimpio = diagnostico.toLowerCase().trim();
-    let scoreDiag = 0;
-    let correctoStr = "";
 
-    if (idCaso === 'bruno-traqueo') {
-      correctoStr = "Traqueobronquitis Infecciosa Canina (Bordetella)";
-      if (diagLimpio.includes('traqueo') || diagLimpio.includes('perrera') || diagLimpio.includes('bordetella')) scoreDiag = 30;
-    } else if (idCaso === 'luna-sarna') {
-      correctoStr = "Sarna Notoédrica Felina";
-      if (diagLimpio.includes('sarna') || diagLimpio.includes('notoedres')) scoreDiag = 30;
-    } else if (idCaso === 'milo-enteritis') {
-      correctoStr = "Enteritis Infecciosa / Parasitosis (Coccidias/Giardia)";
-      if (diagLimpio.includes('enteritis') || diagLimpio.includes('diarrea') || diagLimpio.includes('coccid')) scoreDiag = 30;
-    }
+    // Cada evaluar* es una función pura de utils/evaluacionClinica.js:
+    // recibe datos, devuelve la nota — sin tocar el DOM ni el estado.
+    const { nota: scoreDiag, diagnosticoCorrecto: correctoStr } =
+      evaluarDiagnostico(diagnostico, infoCaso, PESO_DIAGNOSTICO);
 
-    // Plan de Manejo Farmacológico: 20% del total, escalado desde el puntaje 0-100 del módulo de fármacos
-    const notaFarmaco = Math.round((resultadoFarmacos.puntaje / 100) * 20);
+    const notaFarmaco    = Math.round((resultadoFarmacos.puntaje / 100) * PESO_FARMACOLOGIA);
+    const notaAnamnesis  = Math.round(((resultadoAnamnesis?.puntaje ?? 0) / 100) * PESO_ANAMNESIS);
+    const notaExamen     = Math.round(((resultadoExamen?.puntaje ?? 0) / 100) * PESO_EXAMEN_FISICO);
 
-    // Anamnesis: 25% del total, escalado desde el puntaje 0-100 calculado en AnamnesisChat
-    // (ya no depende de si acertó el diagnóstico — ver evaluarTemasCubiertos en utils/evaluacionClinica.js)
-    const notaAnamnesis = Math.round(((resultadoAnamnesis?.puntaje ?? 0) / 100) * 25);
-
-    // Signos clínicos: 25% del total, escalado desde el puntaje 0-100 calculado en ExamenFisico
-    // (ya no depende de si acertó el diagnóstico — ver evaluarManiobra/evaluarReporteLibre)
-    const notaExamen = Math.round(((resultadoExamen?.puntaje ?? 0) / 100) * 25);
+    const {
+      nota: notaComplementarios,
+      detalle: detalleComplementarios,
+      examenesRequeridos,
+      examenesInnecesariosPedidos,
+      examenesFaltantes,
+    } = evaluarExamenesComplementarios(
+      historialExamenes,
+      infoCaso,
+      PESO_COMPLEMENTARIOS,
+      PENALIZACION_POR_EXAMEN_INNECESARIO
+    );
 
     const criterios = [
-      { nombre: "Identificó signos clínicos", peso: "25%", nota: notaExamen, detalle: resultadoExamen?.detalle },
-      { nombre: "Anamnesis e Interrogatorio Dirigido", peso: "25%", nota: notaAnamnesis, detalle: resultadoAnamnesis?.detalle },
-      { nombre: "Diagnóstico Nosológico Exacto", peso: "30%", nota: scoreDiag },
-      { nombre: "Plan de Manejo Farmacológico", peso: "20%", nota: notaFarmaco, detalle: resultadoFarmacos.detalle }
+      { nombre: "Identificó signos clínicos", peso: `${PESO_EXAMEN_FISICO}%`, nota: notaExamen, detalle: resultadoExamen?.detalle },
+      { nombre: "Anamnesis e Interrogatorio Dirigido", peso: `${PESO_ANAMNESIS}%`, nota: notaAnamnesis, detalle: resultadoAnamnesis?.detalle },
+      { nombre: "Diagnóstico Nosológico Exacto", peso: `${PESO_DIAGNOSTICO}%`, nota: scoreDiag },
+      { nombre: "Plan de Manejo Farmacológico", peso: `${PESO_FARMACOLOGIA}%`, nota: notaFarmaco, detalle: resultadoFarmacos.detalle },
+      { nombre: "Exámenes Complementarios", peso: `${PESO_COMPLEMENTARIOS}%`, nota: notaComplementarios, detalle: detalleComplementarios },
     ];
-    const puntajeTotal = scoreDiag + notaFarmaco + notaAnamnesis + notaExamen;
+    const puntajeTotal = scoreDiag + notaFarmaco + notaAnamnesis + notaExamen + notaComplementarios;
 
-    // Envío del reporte al backend para el panel del profesor. Es "fire and
-    // forget": si falla (backend caído, sin red, etc.) no debe bloquear ni
-    // afectar la calificación que ve el estudiante — solo se registra en
-    // consola para que el profesor/desarrollador lo note.
     fetch(`${API_BASE_URL}/api/reportes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -66,6 +71,9 @@ export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalifi
       puntajeTotal,
       diagnosticoCorrecto: correctoStr,
       criterios,
+      examenesRequeridos,
+      examenesInnecesariosPedidos,
+      examenesFaltantes,
     });
   };
 

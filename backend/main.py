@@ -7,16 +7,13 @@ import httpx
 from ollama import Client
 from casos import CASOS_VETERINARIOS
 from farmacos import FARMACOS, CASOS_FARMACOS
+from examenes import EXAMENES_CATALOGO, CASOS_EXAMENES
 from reportes_db import guardar_reporte, obtener_reportes, obtener_resumen
 
-# Tiempo máximo de espera a Ollama antes de darlo por caído/colgado.
-# Sin esto, si Ollama no responde, la petición se queda esperando
-# indefinidamente y el chat de Anamnesis parece "congelado" para siempre.
 OLLAMA_TIMEOUT_SEGUNDOS = 20
 
 app = FastAPI()
 
-# Configuramos CORS para que React pueda comunicarse con Python sin bloqueos
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -28,6 +25,11 @@ app.add_middleware(
 class PeticionChat(BaseModel):
     id_caso: str
     mensaje_estudiante: str
+
+class PeticionExamen(BaseModel):
+    id_caso: str
+    examen_id: str
+    dificultad: str   # '1' Asistido | '2' Estándar | '3' Crítico (mismos códigos que DIFICULTAD en constantes.js)
 
 class CriterioReporte(BaseModel):
     nombre: str
@@ -42,6 +44,76 @@ class PeticionReporte(BaseModel):
     puntaje_total: float
     diagnostico_correcto: Optional[str] = None
     criterios: list[CriterioReporte]
+
+def separar_interpretacion(texto: str):
+    """
+    Los resultados de casos.py mezclan valores crudos e interpretación en
+    un mismo string, con el patrón '... Interpretación: <frase>.'.
+    Esta función separa ambas partes para poder OCULTAR la interpretación
+    en el Nivel Crítico sin tener que reescribir los 3 casos existentes.
+    Si el texto no tiene ese marcador, se devuelve completo como "valores"
+    y la interpretación queda en None.
+    """
+    marcador = "Interpretación:"
+    if marcador in texto:
+        valores, interpretacion = texto.split(marcador, 1)
+        return valores.strip(), interpretacion.strip()
+    return texto.strip(), None
+
+
+@app.get("/api/examenes")
+async def listar_examenes():
+    return {
+        examen_id: {"nombre": datos["nombre"], "categoria": datos["categoria"], "tipo": datos["tipo"]}
+        for examen_id, datos in EXAMENES_CATALOGO.items()
+    }
+
+
+@app.post("/api/caso/{id_caso}/examen")
+async def solicitar_examen(id_caso: str, datos: PeticionExamen):
+    if id_caso not in CASOS_VETERINARIOS:
+        raise HTTPException(status_code=404, detail="Caso no encontrado")
+    if datos.examen_id not in EXAMENES_CATALOGO:
+        raise HTTPException(status_code=404, detail="Examen no reconocido en el catálogo")
+
+    item_catalogo = EXAMENES_CATALOGO[datos.examen_id]
+    mapeo_caso    = CASOS_EXAMENES.get(id_caso, {})
+    es_relevante  = datos.examen_id in mapeo_caso
+
+    if es_relevante:
+        clave_caso = mapeo_caso[datos.examen_id]
+        texto_caso = CASOS_VETERINARIOS[id_caso]["examenes_complementarios"][clave_caso]
+        valores, interpretacion = separar_interpretacion(texto_caso)
+        if interpretacion is None:
+            interpretacion = "Hallazgo compatible con el cuadro clínico presentado."
+    else:
+        valores = item_catalogo["valor_normal"]
+        interpretacion = item_catalogo["interpretacion_normal"]
+
+    respuesta = {
+        "examen_id": datos.examen_id,
+        "nombre": item_catalogo["nombre"],
+        "es_relevante": es_relevante,
+    }
+
+    if datos.dificultad == "1":
+        if not es_relevante:
+            respuesta["resultado"] = None
+            respuesta["interpretacion"] = None
+        else:
+            respuesta["resultado"] = valores
+            respuesta["interpretacion"] = interpretacion
+        return respuesta
+
+    if datos.dificultad == "2":
+        respuesta["resultado"] = valores
+        respuesta["interpretacion"] = interpretacion
+        return respuesta
+
+    respuesta["resultado"] = valores
+    respuesta["interpretacion"] = None
+    return respuesta
+
 
 @app.get("/api/casos")
 async def listar_casos():
@@ -99,9 +171,6 @@ async def chat_tutor_dinamico(datos: PeticionChat):
         return {"respuesta_tutor": response['message']['content']}
 
     except httpx.TimeoutException:
-        # Ollama tardó más de OLLAMA_TIMEOUT_SEGUNDOS en responder (modelo
-        # sobrecargado, computadora lenta, etc.). Se distingue de otros
-        # errores para que el frontend pueda mostrar un mensaje específico.
         raise HTTPException(
             status_code=504,
             detail="El tutor está tardando demasiado en responder. Verifica que Ollama esté corriendo e intenta de nuevo."
@@ -109,12 +178,6 @@ async def chat_tutor_dinamico(datos: PeticionChat):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error en Ollama Local: {str(e)}")
 
-
-# ── Reportes para el profesor ──────────────────────────────────────────────
-# Nota: guardar_reporte / obtener_reportes / obtener_resumen son el "repositorio"
-# (backend/reportes_db.py). Hoy guardan en un archivo JSON; el día que se migre
-# a una BD real, solo cambia el interior de esas funciones — estos endpoints
-# no necesitan tocarse.
 
 @app.post("/api/reportes")
 async def crear_reporte(reporte: PeticionReporte):
