@@ -1,0 +1,384 @@
+{
+  "rubrica": [
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "1",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "1",
+      "perfil": "Parcial",
+      "examen": 20,
+      "anamnesis": 10,
+      "diagnostico": 0,
+      "farmacologia": 20,
+      "complementarios": 4,
+      "total": 54
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "1",
+      "perfil": "Mínimo",
+      "examen": 20,
+      "anamnesis": 3,
+      "diagnostico": 0,
+      "farmacologia": 20,
+      "complementarios": 0,
+      "total": 43
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "2",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "2",
+      "perfil": "Parcial",
+      "examen": 10,
+      "anamnesis": 10,
+      "diagnostico": 0,
+      "farmacologia": 18,
+      "complementarios": 4,
+      "total": 42
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "2",
+      "perfil": "Mínimo",
+      "examen": 0,
+      "anamnesis": 3,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 0,
+      "total": 3
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "3",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "3",
+      "perfil": "Parcial",
+      "examen": 11,
+      "anamnesis": 10,
+      "diagnostico": 0,
+      "farmacologia": 15,
+      "complementarios": 4,
+      "total": 40
+    },
+    {
+      "caso": "bruno-traqueo",
+      "dificultad": "3",
+      "perfil": "Mínimo",
+      "examen": 0,
+      "anamnesis": 3,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 0,
+      "total": 3
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "1",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "1",
+      "perfil": "Parcial",
+      "examen": 20,
+      "anamnesis": 13,
+      "diagnostico": 0,
+      "farmacologia": 20,
+      "complementarios": 4,
+      "total": 57
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "1",
+      "perfil": "Mínimo",
+      "examen": 20,
+      "anamnesis": 0,
+      "diagnostico": 0,
+      "farmacologia": 20,
+      "complementarios": 0,
+      "total": 40
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "2",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 0,
+      "complementarios": 15,
+      "total": 80
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "2",
+      "perfil": "Parcial",
+      "examen": 13,
+      "anamnesis": 13,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 4,
+      "total": 30
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "2",
+      "perfil": "Mínimo",
+      "examen": 0,
+      "anamnesis": 0,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 0,
+      "total": 0
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "3",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 0,
+      "complementarios": 15,
+      "total": 80
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "3",
+      "perfil": "Parcial",
+      "examen": 12,
+      "anamnesis": 13,
+      "diagnostico": 0,
+      "farmacologia": 4,
+      "complementarios": 4,
+      "total": 33
+    },
+    {
+      "caso": "luna-sarna",
+      "dificultad": "3",
+      "perfil": "Mínimo",
+      "examen": 0,
+      "anamnesis": 0,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 0,
+      "total": 0
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "1",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "1",
+      "perfil": "Parcial",
+      "examen": 20,
+      "anamnesis": 10,
+      "diagnostico": 0,
+      "farmacologia": 20,
+      "complementarios": 4,
+      "total": 54
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "1",
+      "perfil": "Mínimo",
+      "examen": 20,
+      "anamnesis": 3,
+      "diagnostico": 0,
+      "farmacologia": 20,
+      "complementarios": 0,
+      "total": 43
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "2",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "2",
+      "perfil": "Parcial",
+      "examen": 13,
+      "anamnesis": 10,
+      "diagnostico": 0,
+      "farmacologia": 8,
+      "complementarios": 4,
+      "total": 35
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "2",
+      "perfil": "Mínimo",
+      "examen": 0,
+      "anamnesis": 3,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 0,
+      "total": 3
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "3",
+      "perfil": "Completo",
+      "examen": 20,
+      "anamnesis": 20,
+      "diagnostico": 25,
+      "farmacologia": 20,
+      "complementarios": 15,
+      "total": 100
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "3",
+      "perfil": "Parcial",
+      "examen": 11,
+      "anamnesis": 10,
+      "diagnostico": 0,
+      "farmacologia": 7,
+      "complementarios": 4,
+      "total": 32
+    },
+    {
+      "caso": "milo-enteritis",
+      "dificultad": "3",
+      "perfil": "Mínimo",
+      "examen": 0,
+      "anamnesis": 3,
+      "diagnostico": 0,
+      "farmacologia": 0,
+      "complementarios": 0,
+      "total": 3
+    }
+  ],
+  "robustez": {
+    "bruno-traqueo": {
+      "directas_detectadas": 5,
+      "directas_total": 6,
+      "parafrasis_detectadas": 0,
+      "parafrasis_total": 12,
+      "fuera_tema_con_credito": 6,
+      "fuera_tema_total": 10,
+      "puntaje_anamnesis_solo_fuera_tema": 50,
+      "temas_acreditados_falsamente": [
+        "Inicio y evolución de los signos",
+        "Factores ambientales o de riesgo adicionales",
+        "Apetito y estado de ánimo"
+      ],
+      "maniobras_parafraseadas_detectadas": 0,
+      "maniobras_parafraseadas_total": 4,
+      "reporte_natural_puntaje": 0,
+      "reporte_natural_hallazgos": "0/7",
+      "diagnostico_correcto_aceptado": true,
+      "diferenciales_incorrectos_aceptados": [],
+      "diferenciales_incorrectos_total": 4,
+      "distractores_aceptados": [
+        "Gastritis con vómitos",
+        "Cuerpo extraño con tos"
+      ],
+      "distractores_total": 2
+    },
+    "luna-sarna": {
+      "directas_detectadas": 4,
+      "directas_total": 6,
+      "parafrasis_detectadas": 0,
+      "parafrasis_total": 12,
+      "fuera_tema_con_credito": 5,
+      "fuera_tema_total": 10,
+      "puntaje_anamnesis_solo_fuera_tema": 50,
+      "temas_acreditados_falsamente": [
+        "Inicio y evolución de los signos",
+        "Posible zoonosis (lesiones en el tutor)",
+        "Factores ambientales o de riesgo adicionales"
+      ],
+      "maniobras_parafraseadas_detectadas": 0,
+      "maniobras_parafraseadas_total": 4,
+      "reporte_natural_puntaje": 20,
+      "reporte_natural_hallazgos": "1/5",
+      "diagnostico_correcto_aceptado": true,
+      "diferenciales_incorrectos_aceptados": [],
+      "diferenciales_incorrectos_total": 4,
+      "distractores_aceptados": [
+        "Otitis por ácaro del oído (Otodectes)",
+        "Sarna demodécica"
+      ],
+      "distractores_total": 2
+    },
+    "milo-enteritis": {
+      "directas_detectadas": 5,
+      "directas_total": 6,
+      "parafrasis_detectadas": 0,
+      "parafrasis_total": 12,
+      "fuera_tema_con_credito": 5,
+      "fuera_tema_total": 10,
+      "puntaje_anamnesis_solo_fuera_tema": 50,
+      "temas_acreditados_falsamente": [
+        "Inicio y evolución de los signos",
+        "Factores ambientales o de riesgo adicionales",
+        "Apetito y evolución de peso"
+      ],
+      "maniobras_parafraseadas_detectadas": 0,
+      "maniobras_parafraseadas_total": 4,
+      "reporte_natural_puntaje": 0,
+      "reporte_natural_hallazgos": "0/7",
+      "diagnostico_correcto_aceptado": true,
+      "diferenciales_incorrectos_aceptados": [
+        "Enteritis bacteriana"
+      ],
+      "diferenciales_incorrectos_total": 4,
+      "distractores_aceptados": [
+        "Panleucopenia felina con enteritis viral",
+        "Intoxicación por antiparasitario"
+      ],
+      "distractores_total": 2
+    }
+  },
+  "rendimiento_ms_por_calificacion": 0.0164
+}

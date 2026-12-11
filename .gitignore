@@ -1,0 +1,26 @@
+# ── Sistema operativo ──
+.DS_Store
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ── Node / Vite ──
+node_modules/
+dist/
+build/
+
+# ── Datos generados al usar la app (intentos de estudiantes) ──
+backend/reportes.json
+
+# ── Documentos y material que no es código ──
+Documentacion/
+Claude outputs/
+Casos/
+videos/
+*.docx
+*.xlsx
+*.pdf
+respuestas_formulario.md

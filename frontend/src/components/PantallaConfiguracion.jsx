@@ -1,7 +1,16 @@
 // src/components/PantallaConfiguracion.jsx
-import React from 'react';
-import { UI_STYLES } from '../styles';
-import { CASOS_DISPONIBLES, NIVELES_DIFICULTAD } from '../constantes';
+import { useState } from 'react';
+import Icon from './Icon';
+import { Monograma } from './Comunes';
+import { CASOS_DISPONIBLES, NIVELES_DIFICULTAD, FASES } from '../constantes';
+
+const RESUMEN_FASE = {
+  presentacion: 'Ficha, motivo de consulta e historia',
+  anamnesis: 'Conversas con el tutor del paciente',
+  examen: 'Constantes y maniobras semiológicas',
+  complementarios: 'Laboratorio e imagenología',
+  diagnostico: 'Diagnóstico, fármacos y calificación',
+};
 
 export default function PantallaConfiguracion({
   nombreEstudiante,
@@ -13,105 +22,127 @@ export default function PantallaConfiguracion({
   infoCaso,
   onIniciar,
 }) {
+  const [intentoEnviar, setIntentoEnviar] = useState(false);
+  const nombreValido = nombreEstudiante.trim().length > 0;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setIntentoEnviar(true);
+    if (nombreValido) onIniciar();
+  };
+
   return (
-    <div style={{ ...UI_STYLES.container, maxWidth: '650px', paddingTop: '60px' }}>
-      <header style={{ textAlign: 'center', marginBottom: '28px' }}>
-        <h1 style={{ color: '#00bfa5', margin: '0 0 6px 0', fontSize: '26px' }}>
-          Simulador Clínico Veterinario
-        </h1>
-        <span style={{ color: '#667085', fontSize: '11px', letterSpacing: '0.5px' }}>
-          CONFIGURACIÓN ACADÉMICA PREVIA
-        </span>
-      </header>
+    <div className="inicio">
+      <section className="inicio-intro" aria-labelledby="titulo-inicio">
+        <h1 id="titulo-inicio" className="inicio-titulo">Atiende la consulta de principio a fin.</h1>
+        <p className="inicio-bajada">
+          Entrevista al tutor, explora al paciente, pide exámenes y llega a un diagnóstico.
+          Al terminar recibes tu calificación con retroalimentación por criterio.
+        </p>
 
-      <div style={{ backgroundColor: '#161b26', padding: '24px', borderRadius: '16px', border: '1px solid #262c3a' }}>
+        <ol className="recorrido" aria-label="Fases de la consulta">
+          {FASES.map((fase) => (
+            <li key={fase.id}>
+              <span className="recorrido-icono"><Icon name={fase.icono} size={17} /></span>
+              <span>
+                <span className="recorrido-nombre">{fase.corto}</span>
+                <span className="recorrido-texto">{RESUMEN_FASE[fase.id]}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-        <div style={{ marginBottom: '20px' }}>
-          <label
-            htmlFor="input-nombre-estudiante"
-            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: '#667085', fontWeight: '500' }}
-          >
-            1. Nombre completo del estudiante:
+      <form className="panel formulario-inicio" onSubmit={handleSubmit} noValidate>
+        <div className="bloque-form">
+          <label htmlFor="input-nombre-estudiante" className="etiqueta">
+            <span className="bloque-numero">1</span>Tu nombre completo
           </label>
           <input
             id="input-nombre-estudiante"
+            className="input"
             type="text"
             value={nombreEstudiante}
             onChange={(e) => setNombreEstudiante(e.target.value)}
-            placeholder="Ej: Juan Pérez"
-            required
-            style={UI_STYLES.selectInput}
+            placeholder="Ej.: Juan Pérez"
+            autoComplete="name"
+            aria-invalid={intentoEnviar && !nombreValido}
+            aria-describedby="ayuda-nombre"
           />
+          {intentoEnviar && !nombreValido ? (
+            <p id="ayuda-nombre" className="error-campo">Escribe tu nombre: aparecerá en tu reporte y en el panel docente.</p>
+          ) : (
+            <p id="ayuda-nombre" className="ayuda-campo">Aparecerá en tu reporte y en el panel docente.</p>
+          )}
         </div>
 
-        <div style={{ marginBottom: '20px' }}>
-          <label
-            htmlFor="select-caso"
-            style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: '#667085', fontWeight: '500' }}
-          >
-            2. Seleccione el Paciente Asignado:
-          </label>
-          <select
-            id="select-caso"
-            value={casoSeleccionado}
-            onChange={(e) => setCasoSeleccionado(e.target.value)}
-            style={UI_STYLES.selectInput}
-          >
-            {CASOS_DISPONIBLES.map(({ value, label }) => (
-              <option key={value} value={value}>{label}</option>
+        <fieldset className="bloque-form">
+          <legend className="etiqueta"><span className="bloque-numero">2</span>Elige al paciente</legend>
+          <div className="opciones opciones-casos">
+            {CASOS_DISPONIBLES.map((caso) => (
+              <label key={caso.value} className="opcion">
+                <input
+                  type="radio"
+                  name="caso"
+                  value={caso.value}
+                  checked={casoSeleccionado === caso.value}
+                  onChange={(e) => setCasoSeleccionado(e.target.value)}
+                />
+                <span className="opcion-check"><Icon name="check" size={12} strokeWidth={3} /></span>
+                <Monograma nombre={caso.nombre} />
+                <span>
+                  <span className="opcion-nombre">{caso.nombre}</span>
+                  <span className="opcion-meta">{caso.especie}, {caso.area.toLowerCase()}</span>
+                </span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+          {infoCaso?.motivo_consulta && (
+            <div className="motivo-previo" aria-live="polite">
+              <Icon name="chat" size={16} />
+              <p><strong>El tutor dice:</strong> “{infoCaso.motivo_consulta}”</p>
+            </div>
+          )}
+        </fieldset>
 
-        {infoCaso && (
-          <p style={{ backgroundColor: '#1f242f', padding: '12px 16px', borderRadius: '8px', marginBottom: '24px', fontSize: '13px', borderLeft: '3px solid #00bfa5', color: '#cbd5e1' }}>
-            <strong>Motivo preliminar:</strong> "{infoCaso.motivo_consulta}"
-          </p>
-        )}
-
-        <fieldset style={{ border: 'none', padding: 0, marginBottom: '24px' }}>
-          <legend style={{ display: 'block', marginBottom: '12px', fontSize: '14px', color: '#667085', fontWeight: '500' }}>
-            3. Seleccione el Nivel de Dificultad:
-          </legend>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {NIVELES_DIFICULTAD.map(({ id, titulo, descripcion }) => (
-              <label
-                key={id}
-                style={{
-                  display: 'block', padding: '14px', borderRadius: '8px',
-                  backgroundColor: '#1f242f', cursor: 'pointer',
-                  border: dificultad === id ? '2px solid #00bfa5' : '1px solid #262c3a',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <input
-                    type="radio"
-                    name="difficulty"
-                    value={id}
-                    checked={dificultad === id}
-                    onChange={(e) => setDificultad(e.target.value)}
-                    style={{ accentColor: '#00bfa5' }}
-                  />
-                  <strong style={{ color: dificultad === id ? '#00bfa5' : '#fff', fontSize: '14.5px' }}>
-                    {titulo}
-                  </strong>
-                </div>
-                <p style={{ margin: '6px 0 0 24px', fontSize: '12px', color: '#667085', lineHeight: '1.4' }}>
-                  {descripcion}
-                </p>
+        <fieldset className="bloque-form">
+          <legend className="etiqueta"><span className="bloque-numero">3</span>Elige el nivel de ayuda</legend>
+          <div className="opciones opciones-niveles">
+            {NIVELES_DIFICULTAD.map((nivel) => (
+              <label key={nivel.id} className="opcion">
+                <input
+                  type="radio"
+                  name="dificultad"
+                  value={nivel.id}
+                  checked={dificultad === nivel.id}
+                  onChange={(e) => setDificultad(e.target.value)}
+                />
+                <span className="opcion-check"><Icon name="check" size={12} strokeWidth={3} /></span>
+                <span>
+                  <span className="opcion-nombre">{nivel.titulo}</span>
+                  <span className="opcion-meta">{nivel.nivel}</span>
+                </span>
+                <ul className="lista-ayudas">
+                  {nivel.ayudas.map((ayuda) => (
+                    <li key={ayuda.texto} data-incluida={ayuda.incluida}>
+                      <Icon name={ayuda.incluida ? 'check' : 'x'} size={14} strokeWidth={2.4} />
+                      <span>
+                        <span className="sr-only">{ayuda.incluida ? 'Incluye: ' : 'Sin ayuda: '}</span>
+                        {ayuda.texto}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <button
-          onClick={onIniciar}
-          disabled={!nombreEstudiante.trim()}
-          style={{ width: '100%', backgroundColor: nombreEstudiante.trim() ? '#00bfa5' : '#1f242f', color: nombreEstudiante.trim() ? '#0c111d' : '#667085', border: 'none', padding: '14px', borderRadius: '8px', fontWeight: '700', fontSize: '15px', cursor: nombreEstudiante.trim() ? 'pointer' : 'not-allowed' }}
-        >
-          Iniciar Simulación Activa
+        <button type="submit" className="btn btn-primario btn-lg btn-bloque">
+          Comenzar consulta
+          <Icon name="arrowRight" />
         </button>
-      </div>
+      </form>
     </div>
   );
 }

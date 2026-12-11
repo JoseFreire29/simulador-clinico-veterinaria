@@ -1,15 +1,16 @@
 // src/components/PlanFarmacologico.jsx
-import React, { useState, useEffect, useMemo } from 'react';
-import { UI_STYLES } from '../styles';
+import { useState, useEffect, useMemo } from 'react';
+import Icon from './Icon';
+import { Aviso } from './Comunes';
 import { DIFICULTAD, API_BASE_URL } from '../constantes';
 
 const NOMBRES_CATEGORIA = {
   analgesico: 'Analgésico', antiemetico: 'Antiemético', antibiotico: 'Antibiótico',
   antiparasitario: 'Antiparasitario', gastroproteccion: 'Gastroprotección',
   hepatico: 'Hepático/Digestivo', fluidoterapia: 'Fluidoterapia', electrolito: 'Electrolito',
-  endocrino: 'Endocrino', estimulante_apetito: 'Estimulante de Apetito', cardiaco: 'Cardíaco',
+  endocrino: 'Endocrino', estimulante_apetito: 'Estimulante de apetito', cardiaco: 'Cardíaco',
   diuretico: 'Diurético', emetico: 'Emético', anticolinergico: 'Anticolinérgico',
-  anticonvulsivante: 'Anticonvulsivante', anticoagulante_reversal: 'Reversión Anticoagulante',
+  anticonvulsivante: 'Anticonvulsivante', anticoagulante_reversal: 'Reversión anticoagulante',
   emergencia: 'Emergencia'
 };
 
@@ -21,7 +22,7 @@ function parsearPeso(pesoStr) {
 
 function calcularDosis(farmaco, pesoKg, porcentajeDeshidratacion) {
   if (farmaco.formula_especial && farmaco.id === 'ringer_lactato') {
-    if (!porcentajeDeshidratacion) return null;
+    if (!porcentajeDeshidratacion) return 'Ingresa el % de deshidratación para calcular el déficit.';
     const deficitL = pesoKg * (porcentajeDeshidratacion / 100);
     return `Déficit estimado: ${deficitL.toFixed(2)} L a reponer en 12-24h (más ritmo de mantenimiento)`;
   }
@@ -40,6 +41,8 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
   const [pesosCalculadora, setPesosCalculadora] = useState({});
   const [deshidratacion, setDeshidratacion] = useState('');
   const [entradaManual, setEntradaManual] = useState({}); // { farmacoId: { dosis: '', dias: '' } }
+  const [filtroCategoria, setFiltroCategoria] = useState('todas');
+  const [busqueda, setBusqueda] = useState('');
 
   const pesoPaciente = useMemo(() => parsearPeso(infoCaso?.peso), [infoCaso]);
 
@@ -101,33 +104,57 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
         detalle: `Evaluación diferida (modo crítico): ${cubiertas}/${totalCategorias} categorías cubiertas, ${seleccionesInvalidas} selección(es) fuera de protocolo.`
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seleccionados, entradaManual, requisitos, dificultad]);
 
   const listaFarmacos = Object.entries(farmacos).map(([id, f]) => ({ id, ...f }));
   const sinRequisitos = requisitos.categorias_necesarias.length === 0;
 
+  const categoriasPresentes = useMemo(
+    () => [...new Set(listaFarmacos.map(f => f.categoria_funcional))].sort((a, b) =>
+      (NOMBRES_CATEGORIA[a] || a).localeCompare(NOMBRES_CATEGORIA[b] || b)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [farmacos]
+  );
+
+  const termino = busqueda.trim().toLowerCase();
+  const farmacosVisibles = listaFarmacos.filter(f =>
+    (filtroCategoria === 'todas' || f.categoria_funcional === filtroCategoria) &&
+    (!termino || f.nombre.toLowerCase().includes(termino))
+  );
+
+  const nivel = dificultad === DIFICULTAD.ASISTIDO ? 'asistido' : dificultad === DIFICULTAD.ESTANDAR ? 'estándar' : 'crítico';
+
   // ---------------- NIVEL ASISTIDO: mostrar directo ----------------
   if (dificultad === DIFICULTAD.ASISTIDO) {
     return (
-      <section>
-        <h3 style={UI_STYLES.sectionTitle}>💊 Plan Farmacológico (Asistido)</h3>
+      <section className="panel" aria-labelledby="titulo-farmaco">
+        <div className="seccion-cabeza">
+          <h2 id="titulo-farmaco" className="subtitulo"><Icon name="pill" size={18} /> Plan farmacológico</h2>
+          <span className="chip chip-acento">Calculado por el modo {nivel}</span>
+        </div>
         {sinRequisitos ? (
-          <p style={{ color: '#667085' }}>Este caso todavía no tiene protocolo farmacológico cargado en el sistema.</p>
+          <p className="tenue">Este caso todavía no tiene protocolo farmacológico cargado en el sistema.</p>
         ) : (
-          requisitos.categorias_necesarias.map(cat => {
-            const opcion = requisitos.opciones_por_categoria[cat]?.[0];
-            const f = farmacos[opcion];
-            if (!f) return null;
-            return (
-              <div key={cat} style={{ backgroundColor: '#1f242f', padding: '14px', borderRadius: '8px', marginBottom: '10px', borderLeft: '3px solid #00bfa5' }}>
-                <strong style={{ color: '#00bfa5' }}>{NOMBRES_CATEGORIA[cat] || cat}:</strong> {f.nombre}
-                <div style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '4px' }}>
-                  {calcularDosis({ ...f, id: opcion }, pesoPaciente, 7)}
-                  {f.duracion ? ` — Duración: ${f.duracion}` : ''}
+          <div className="lista-dosis">
+            {requisitos.categorias_necesarias.map(cat => {
+              const opcion = requisitos.opciones_por_categoria[cat]?.[0];
+              const f = farmacos[opcion];
+              if (!f) return null;
+              return (
+                <div key={cat} className="tarjeta-dosis">
+                  <div className="tarjeta-dosis-cabeza">
+                    <strong>{f.nombre}</strong>
+                    <span className="chip">{NOMBRES_CATEGORIA[cat] || cat}</span>
+                  </div>
+                  <p className="tarjeta-dosis-resultado">
+                    {calcularDosis({ ...f, id: opcion }, pesoPaciente, 7)}
+                    {f.duracion ? ` — Duración: ${f.duracion}` : ''}
+                  </p>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </section>
     );
@@ -135,79 +162,134 @@ export default function PlanFarmacologico({ idCaso, dificultad, infoCaso, onResu
 
   // ---------------- NIVEL ESTÁNDAR Y CRÍTICO: selección libre ----------------
   return (
-    <section>
-      <h3 style={UI_STYLES.sectionTitle}>💊 Plan Farmacológico ({dificultad === DIFICULTAD.ESTANDAR ? 'Estándar' : 'Crítico'})</h3>
-      <p style={{ fontSize: '13px', color: '#667085', marginBottom: '12px' }}>
-        Selecciona los fármacos que consideres parte del tratamiento de este paciente.
+    <section className="panel" aria-labelledby="titulo-farmaco">
+      <div className="seccion-cabeza">
+        <h2 id="titulo-farmaco" className="subtitulo"><Icon name="pill" size={18} /> Plan farmacológico</h2>
+        <span className="chip chip-acento">{seleccionados.length} seleccionado{seleccionados.length === 1 ? '' : 's'}</span>
+      </div>
+      <p className="muted" style={{ fontSize: 'var(--t-sm)', marginBottom: 14 }}>
+        Marca los fármacos que formarían parte del tratamiento de este paciente.
+        {dificultad === DIFICULTAD.CRITICO && ' En el nivel crítico no se indica si son correctos hasta el reporte.'}
       </p>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '8px', marginBottom: '16px' }}>
-        {listaFarmacos.map(f => {
+      <div className="examenes-barra" style={{ marginBottom: 12 }}>
+        <div className="buscador">
+          <Icon name="search" size={16} />
+          <label htmlFor="buscar-farmaco" className="sr-only">Buscar fármaco</label>
+          <input id="buscar-farmaco" className="input" type="search" placeholder="Buscar fármaco"
+            value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        </div>
+      </div>
+      <div className="filtro-categorias" role="group" aria-label="Filtrar por categoría">
+        {['todas', ...categoriasPresentes].map(cat => (
+          <button key={cat} type="button" className="chip" aria-pressed={filtroCategoria === cat}
+            onClick={() => setFiltroCategoria(cat)}>
+            {cat === 'todas' ? 'Todas' : NOMBRES_CATEGORIA[cat] || cat}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid-farmacos">
+        {farmacosVisibles.map(f => {
           const marcado = seleccionados.includes(f.id);
           const mostrarColor = dificultad === DIFICULTAD.ESTANDAR && validado && marcado;
-          const colorBorde = mostrarColor ? (esValido(f.id) ? '#10b981' : '#f43f5e') : (marcado ? '#00bfa5' : '#262c3a');
+          const estado = mostrarColor ? (esValido(f.id) ? 'correcto' : 'incorrecto') : (marcado ? 'marcado' : 'libre');
           return (
-            <label key={f.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', borderRadius: '8px', backgroundColor: '#1f242f', border: `1.5px solid ${colorBorde}`, cursor: 'pointer', fontSize: '13px' }}>
-              <input type="checkbox" checked={marcado} onChange={() => toggleSeleccion(f.id)} style={{ accentColor: '#00bfa5' }} />
-              <span>{f.nombre} <span style={{ color: '#667085', fontSize: '11px' }}>({NOMBRES_CATEGORIA[f.categoria_funcional] || f.categoria_funcional})</span></span>
+            <label key={f.id} className="farmaco" data-estado={estado}>
+              <input type="checkbox" checked={marcado} onChange={() => toggleSeleccion(f.id)} />
+              <span>
+                <span className="farmaco-nombre">{f.nombre}</span>
+                <span className="farmaco-cat">{NOMBRES_CATEGORIA[f.categoria_funcional] || f.categoria_funcional}</span>
+              </span>
             </label>
           );
         })}
+        {farmacosVisibles.length === 0 && <p className="tenue" style={{ fontSize: 'var(--t-sm)' }}>Ningún fármaco coincide con el filtro.</p>}
       </div>
 
       {dificultad === DIFICULTAD.ESTANDAR && (
-        <>
-          <button type="button" onClick={() => setValidado(true)}
-            style={{ backgroundColor: '#1f242f', color: '#00bfa5', border: '1px solid #00bfa5', padding: '10px 16px', borderRadius: '8px', cursor: 'pointer', marginBottom: '16px' }}>
-            Validar Selección
-          </button>
+        <div className="seccion">
+          <div className="seccion-cabeza">
+            <h3 className="subtitulo">Validación y calculadora de dosis</h3>
+            <button type="button" className="btn btn-secundario btn-sm" onClick={() => setValidado(true)} disabled={seleccionados.length === 0}>
+              <Icon name="check" size={15} />
+              Validar selección
+            </button>
+          </div>
 
-          {validado && requisitos.categorias_necesarias.map(cat => {
-            const idSeleccionado = (requisitos.opciones_por_categoria[cat] || []).find(id => seleccionados.includes(id));
-            if (!idSeleccionado) return null;
-            const f = { id: idSeleccionado, ...farmacos[idSeleccionado] };
-            const necesitaDeshidratacion = f.formula_especial === 'deficit_L = peso_kg * %deshidratacion_decimal';
-            return (
-              <div key={cat} style={{ backgroundColor: '#1f242f', padding: '14px', borderRadius: '8px', marginBottom: '10px' }}>
-                <strong>{f.nombre}</strong> — Calculadora de dosis
-                <div style={{ display: 'flex', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
-                  <label htmlFor={`peso-${cat}`} style={{ display: 'none' }}>Peso del paciente en kg</label>
-                  <input id={`peso-${cat}`} type="number" placeholder="Peso (kg)" defaultValue={pesoPaciente || ''}
-                    onChange={(e) => setPesosCalculadora(prev => ({ ...prev, [cat]: parseFloat(e.target.value) || 0 }))}
-                    style={{ width: '120px', padding: '8px', borderRadius: '6px', backgroundColor: '#0c111d', color: '#fff', border: '1px solid #262c3a' }} />
-                  {necesitaDeshidratacion && (
-                    <>
-                      <label htmlFor={`deshidratacion-${cat}`} style={{ display: 'none' }}>Porcentaje de deshidratación</label>
-                      <input id={`deshidratacion-${cat}`} type="number" placeholder="% Deshidratación" onChange={(e) => setDeshidratacion(e.target.value)}
-                        style={{ width: '150px', padding: '8px', borderRadius: '6px', backgroundColor: '#0c111d', color: '#fff', border: '1px solid #262c3a' }} />
-                    </>
-                  )}
-                </div>
-                <div style={{ fontSize: '13px', color: '#00bfa5', marginTop: '8px' }}>
-                  {calcularDosis(f, pesosCalculadora[cat] ?? pesoPaciente, parseFloat(deshidratacion) || 0)}
-                </div>
-              </div>
-            );
-          })}
-        </>
+          {!validado && (
+            <p className="tenue" style={{ fontSize: 'var(--t-sm)' }}>
+              Valida tu selección para ver qué fármacos corresponden al caso y calcular sus dosis.
+            </p>
+          )}
+
+          {validado && (
+            <div className="lista-dosis">
+              {categoriasNecesariasCubiertas.length === 0 && (
+                <Aviso tono="warn" titulo="Ningún fármaco seleccionado cubre lo que necesita el paciente">
+                  Revisa las categorías terapéuticas que requiere el cuadro y vuelve a validar.
+                </Aviso>
+              )}
+              {requisitos.categorias_necesarias.map(cat => {
+                const idSeleccionado = (requisitos.opciones_por_categoria[cat] || []).find(id => seleccionados.includes(id));
+                if (!idSeleccionado) return null;
+                const f = { id: idSeleccionado, ...farmacos[idSeleccionado] };
+                const necesitaDeshidratacion = f.formula_especial === 'deficit_L = peso_kg * %deshidratacion_decimal';
+                return (
+                  <div key={cat} className="tarjeta-dosis">
+                    <div className="tarjeta-dosis-cabeza">
+                      <strong>{f.nombre}</strong>
+                      <span className="chip"><Icon name="calculator" size={13} /> Calculadora</span>
+                    </div>
+                    <div className="fila-campos">
+                      <div className="campo">
+                        <label htmlFor={`peso-${cat}`} className="ayuda-campo">Peso (kg)</label>
+                        <input id={`peso-${cat}`} className="input input-sm" style={{ width: 120 }} type="number" min="0" step="0.1"
+                          defaultValue={pesoPaciente || ''}
+                          onChange={(e) => setPesosCalculadora(prev => ({ ...prev, [cat]: parseFloat(e.target.value) || 0 }))} />
+                      </div>
+                      {necesitaDeshidratacion && (
+                        <div className="campo">
+                          <label htmlFor={`deshidratacion-${cat}`} className="ayuda-campo">Deshidratación (%)</label>
+                          <input id={`deshidratacion-${cat}`} className="input input-sm" style={{ width: 140 }} type="number" min="0" max="15"
+                            onChange={(e) => setDeshidratacion(e.target.value)} />
+                        </div>
+                      )}
+                    </div>
+                    <p className="tarjeta-dosis-resultado">
+                      {calcularDosis(f, pesosCalculadora[cat] ?? pesoPaciente, parseFloat(deshidratacion) || 0)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
 
       {dificultad === DIFICULTAD.CRITICO && seleccionados.length > 0 && (
-        <div style={{ marginTop: '10px' }}>
-          <p style={{ fontSize: '13px', color: '#667085' }}>Ingresa manualmente la dosis y duración para cada fármaco elegido (sin calculadora):</p>
-          {seleccionados.map(id => (
-            <div key={id} style={{ display: 'flex', gap: '10px', marginBottom: '8px', alignItems: 'center' }}>
-              <span style={{ width: '180px', fontSize: '13px' }}>{farmacos[id]?.nombre}</span>
-              <label htmlFor={`dosis-${id}`} style={{ display: 'none' }}>Dosis para {farmacos[id]?.nombre}</label>
-              <input id={`dosis-${id}`} type="text" placeholder="Dosis (ej: 240 mg PO)"
-                onChange={(e) => setEntradaManual(prev => ({ ...prev, [id]: { ...prev[id], dosis: e.target.value } }))}
-                style={{ flex: 1, padding: '8px', borderRadius: '6px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a' }} />
-              <label htmlFor={`dias-${id}`} style={{ display: 'none' }}>Días de tratamiento para {farmacos[id]?.nombre}</label>
-              <input id={`dias-${id}`} type="text" placeholder="Días"
-                onChange={(e) => setEntradaManual(prev => ({ ...prev, [id]: { ...prev[id], dias: e.target.value } }))}
-                style={{ width: '80px', padding: '8px', borderRadius: '6px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a' }} />
-            </div>
-          ))}
+        <div className="seccion">
+          <h3 className="subtitulo">Dosis y duración</h3>
+          <p className="tenue" style={{ fontSize: 'var(--t-sm)', marginBottom: 12 }}>
+            Calcula a mano la dosis y la duración de cada fármaco (peso del paciente: {infoCaso?.peso ?? '—'}).
+          </p>
+          <div className="lista-dosis">
+            {seleccionados.map(id => (
+              <div key={id} className="fila-manual">
+                <strong style={{ fontSize: 'var(--t-sm)' }}>{farmacos[id]?.nombre}</strong>
+                <div>
+                  <label htmlFor={`dosis-${id}`} className="sr-only">Dosis para {farmacos[id]?.nombre}</label>
+                  <input id={`dosis-${id}`} className="input input-sm" type="text" placeholder="Dosis (ej.: 240 mg PO)"
+                    onChange={(e) => setEntradaManual(prev => ({ ...prev, [id]: { ...prev[id], dosis: e.target.value } }))} />
+                </div>
+                <div>
+                  <label htmlFor={`dias-${id}`} className="sr-only">Días de tratamiento para {farmacos[id]?.nombre}</label>
+                  <input id={`dias-${id}`} className="input input-sm" type="text" placeholder="Días"
+                    onChange={(e) => setEntradaManual(prev => ({ ...prev, [id]: { ...prev[id], dias: e.target.value } }))} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </section>

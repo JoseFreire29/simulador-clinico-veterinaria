@@ -4,10 +4,12 @@
 export const API_BASE_URL = 'http://127.0.0.1:8000';
 
 // ── Casos disponibles ─────────────────────────────────────────────────────────
+// `label` se mantiene para el Panel del Profesor; `nombre`, `especie` y `area`
+// alimentan las tarjetas de selección de la pantalla inicial.
 export const CASOS_DISPONIBLES = [
-  { value: 'bruno-traqueo',  label: 'Caso: Bruno (Canino - Arcadas/Tos)' },
-  { value: 'luna-sarna',     label: 'Caso: Luna (Felino - Dermatológico)' },
-  { value: 'milo-enteritis', label: 'Caso: Milo (Felino - Gastrointestinal)' },
+  { value: 'bruno-traqueo',  nombre: 'Bruno', especie: 'Canino', area: 'Respiratorio',     label: 'Bruno (Canino, respiratorio)' },
+  { value: 'luna-sarna',     nombre: 'Luna',  especie: 'Felino', area: 'Dermatológico',    label: 'Luna (Felino, dermatológico)' },
+  { value: 'milo-enteritis', nombre: 'Milo',  especie: 'Felino', area: 'Gastrointestinal', label: 'Milo (Felino, gastrointestinal)' },
 ];
 
 // ── Niveles de dificultad ─────────────────────────────────────────────────────
@@ -20,22 +22,60 @@ export const DIFICULTAD = {
   CRITICO: '3',
 };
 
+export const NOMBRE_DIFICULTAD = {
+  [DIFICULTAD.ASISTIDO]: 'Asistido',
+  [DIFICULTAD.ESTANDAR]: 'Estándar',
+  [DIFICULTAD.CRITICO]: 'Crítico',
+};
+
+// Cada nivel lista qué ayudas recibe el estudiante (incluida: true/false),
+// para que la diferencia entre niveles se entienda de un vistazo.
 export const NIVELES_DIFICULTAD = [
   {
     id: DIFICULTAD.ASISTIDO,
-    titulo: 'Baja (Modo Asistido)',
-    descripcion: '✅ Constantes completas. ✅ Hallazgos del Examen Físico se muestran automáticamente.',
+    titulo: 'Asistido',
+    nivel: 'Nivel bajo',
+    ayudas: [
+      { texto: 'Constantes vitales visibles', incluida: true },
+      { texto: 'Hallazgos del examen físico automáticos', incluida: true },
+      { texto: 'Plan farmacológico y dosis calculados', incluida: true },
+    ],
   },
   {
     id: DIFICULTAD.ESTANDAR,
-    titulo: 'Media (Manejo Estándar)',
-    descripcion: '✅ Constantes visibles. ❌ Debes tipear la maniobra semiológica para revelar el hallazgo.',
+    titulo: 'Estándar',
+    nivel: 'Nivel medio',
+    ayudas: [
+      { texto: 'Constantes vitales visibles', incluida: true },
+      { texto: 'Escribes cada maniobra para ver el hallazgo', incluida: false },
+      { texto: 'Calculadora de dosis tras validar fármacos', incluida: true },
+    ],
   },
   {
     id: DIFICULTAD.CRITICO,
-    titulo: 'Alta (Examen Crítico)',
-    descripcion: '❌ Sin asistencia. Debes redactar tu reporte semiológico formal completo sin pistas.',
+    titulo: 'Crítico',
+    nivel: 'Nivel alto',
+    ayudas: [
+      { texto: 'Constantes vitales visibles', incluida: true },
+      { texto: 'Redactas el reporte semiológico completo', incluida: false },
+      { texto: 'Dosis y duración ingresadas a mano', incluida: false },
+    ],
   },
+];
+
+// ── Fases de la consulta ──────────────────────────────────────────────────────
+// Orden fijo del protocolo clínico. `icono` es un nombre de components/Icon.jsx.
+export const FASES = [
+  { id: 'presentacion',    corto: 'Presentación',    titulo: 'Presentación del caso',      icono: 'clipboard',
+    instruccion: 'Lee la ficha del paciente y el motivo de consulta antes de hablar con el tutor.' },
+  { id: 'anamnesis',       corto: 'Anamnesis',       titulo: 'Anamnesis',                  icono: 'chat',
+    instruccion: 'Entrevista al tutor para reconstruir la historia: inicio, evolución, entorno y antecedentes.' },
+  { id: 'examen',          corto: 'Examen físico',   titulo: 'Examen físico',              icono: 'stethoscope',
+    instruccion: 'Revisa las constantes vitales y explora al paciente para encontrar los signos clínicos.' },
+  { id: 'complementarios', corto: 'Complementarios', titulo: 'Exámenes complementarios',   icono: 'flask',
+    instruccion: 'Pide solo los exámenes que justifica el cuadro. Cada examen innecesario resta puntos.' },
+  { id: 'diagnostico',     corto: 'Diagnóstico',     titulo: 'Diagnóstico y tratamiento',  icono: 'fileCheck',
+    instruccion: 'Registra tu diagnóstico definitivo y el plan terapéutico. Al enviarlo recibes tu calificación.' },
 ];
 
 // ── Configuración general ─────────────────────────────────────────────────────

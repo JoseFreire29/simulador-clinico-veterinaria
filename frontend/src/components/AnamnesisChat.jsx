@@ -1,64 +1,33 @@
 // src/components/AnamnesisChat.jsx
-import React, { useState, useEffect, useRef } from 'react';
-import { API_BASE_URL } from '../constantes';
+import { useState, useEffect, useRef } from 'react';
+import Icon from './Icon';
+import { Aviso, Monograma } from './Comunes';
+import { API_BASE_URL, MIN_PREGUNTAS_ANAMNESIS } from '../constantes';
 import { evaluarTemasCubiertos } from '../utils/evaluacionClinica';
 
 function BurbujaMensaje({ mensaje, nombreTutor }) {
+  if (mensaje.rol === 'sistema') {
+    return (
+      <div className="mensaje mensaje-sistema">
+        <Aviso tono="bad" role="alert">{mensaje.texto}</Aviso>
+      </div>
+    );
+  }
+
   const esEstudiante = mensaje.rol === 'estudiante';
-  const esSistema    = mensaje.rol === 'sistema';
-
-  if (esSistema) return (
-    <div style={{ textAlign: 'center', margin: '8px 0' }}>
-      <span style={{ fontSize: '12px', color: '#f43f5e', backgroundColor: '#1f242f', padding: '4px 12px', borderRadius: '20px', border: '1px solid #f43f5e' }}>
-        ⚠️ {mensaje.texto}
-      </span>
-    </div>
-  );
-
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', margin: '12px 0', flexDirection: esEstudiante ? 'row-reverse' : 'row' }}>
-
-      {/* Avatar */}
-      <div style={{ fontSize: '22px', flexShrink: 0, lineHeight: 1 }}>
-        {esEstudiante ? '🩺' : '👤'}
-      </div>
-
-      <div style={{ maxWidth: '72%' }}>
-        {/* Nombre sobre la burbuja */}
-        <p style={{ margin: '0 0 4px 0', fontSize: '11px', color: '#667085', textAlign: esEstudiante ? 'right' : 'left', fontWeight: '600' }}>
-          {esEstudiante ? 'Tú (Estudiante)' : nombreTutor ?? 'Tutor'}
-        </p>
-        <div style={{
-          padding: '10px 14px',
-          borderRadius: esEstudiante ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-          backgroundColor: esEstudiante ? '#00bfa5' : '#1f242f',
-          color: esEstudiante ? '#0c111d' : '#f9fafb',
-          fontSize: '14px',
-          lineHeight: '1.5',
-          border: esEstudiante ? 'none' : '1px solid #262c3a',
-        }}>
-          {mensaje.texto}
-        </div>
-      </div>
+    <div className={`mensaje ${esEstudiante ? 'mensaje-estudiante' : 'mensaje-tutor'}`}>
+      <span className="mensaje-autor">{esEstudiante ? 'Tú' : nombreTutor ?? 'Tutor'}</span>
+      <div className="mensaje-burbuja">{mensaje.texto}</div>
     </div>
   );
 }
 
-function EstadoEscribiendo() {
+function EstadoEscribiendo({ nombreTutor }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', margin: '12px 0' }}>
-      <div style={{ fontSize: '22px' }}>👤</div>
-      <div style={{ padding: '10px 16px', backgroundColor: '#1f242f', borderRadius: '16px 16px 16px 4px', border: '1px solid #262c3a' }}>
-        <span style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-          {[0, 1, 2].map(i => (
-            <span key={i} style={{
-              width: '6px', height: '6px', borderRadius: '50%',
-              backgroundColor: '#667085',
-              animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
-            }} />
-          ))}
-        </span>
-      </div>
+    <div className="mensaje mensaje-tutor">
+      <span className="mensaje-autor">{nombreTutor ?? 'Tutor'} está escribiendo…</span>
+      <div className="mensaje-burbuja escribiendo" aria-hidden="true"><span /><span /><span /></div>
     </div>
   );
 }
@@ -66,10 +35,15 @@ function EstadoEscribiendo() {
 export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombreTutor, infoCaso, onResultado }) {
   const [input, setInput]     = useState('');
   const [loading, setLoading] = useState(false);
-  const bottomRef             = useRef(null);
+  const logRef                = useRef(null);
+  const inputRef              = useRef(null);
 
+  const preguntasHechas = mensajes.filter((m) => m.rol === 'estudiante').length;
+
+  // Mantiene la conversación desplazada al último mensaje.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
   }, [mensajes, loading]);
 
   // ---- Cálculo de resultado/puntaje de la anamnesis, se reporta al padre (App.jsx) ----
@@ -91,6 +65,14 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
     });
   }, [mensajes, infoCaso, onResultado]);
 
+  // El área de texto crece con el contenido hasta un máximo (definido en CSS).
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [input]);
+
   // Un poco más largo que el timeout del backend (20s) para darle tiempo a
   // que el backend responda primero con su propio error 504 si Ollama se
   // cuelga — así el mensaje que ve el estudiante es siempre el más específico.
@@ -98,9 +80,10 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
 
   const handleEnviar = async (e) => {
     e.preventDefault();
-    if (!input.trim() || loading) return;
+    const pregunta = input.trim();
+    if (!pregunta || loading) return;
 
-    onNuevoMensaje(prev => [...prev, { rol: 'estudiante', texto: input }]);
+    onNuevoMensaje((prev) => [...prev, { rol: 'estudiante', texto: pregunta }]);
     setInput('');
     setLoading(true);
 
@@ -111,29 +94,30 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
       const res = await fetch(`${API_BASE_URL}/api/anamnesis/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id_caso: idCaso, mensaje_estudiante: input }),
+        body: JSON.stringify({ id_caso: idCaso, mensaje_estudiante: pregunta }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
 
       if (!res.ok) {
         const mensajeError = res.status === 504
-          ? 'El tutor está tardando demasiado en responder. Verifica que Ollama esté corriendo e intenta de nuevo.'
-          : 'Ocurrió un error al conectar con el tutor. Intenta de nuevo.';
-        onNuevoMensaje(prev => [...prev, { rol: 'sistema', texto: mensajeError }]);
+          ? 'El tutor tardó demasiado en responder. Verifica que Ollama esté corriendo y vuelve a enviar la pregunta.'
+          : 'No se pudo conectar con el tutor. Vuelve a enviar la pregunta.';
+        onNuevoMensaje((prev) => [...prev, { rol: 'sistema', texto: mensajeError }]);
         return;
       }
 
       const data = await res.json();
-      onNuevoMensaje(prev => [...prev, { rol: 'tutor', texto: data.respuesta_tutor }]);
+      onNuevoMensaje((prev) => [...prev, { rol: 'tutor', texto: data.respuesta_tutor }]);
     } catch (err) {
       clearTimeout(timeoutId);
       const mensajeError = err.name === 'AbortError'
-        ? 'El tutor no respondió a tiempo. Verifica que el servicio esté disponible e intenta de nuevo.'
-        : 'Error de conexión con el backend.';
-      onNuevoMensaje(prev => [...prev, { rol: 'sistema', texto: mensajeError }]);
+        ? 'El tutor no respondió a tiempo. Verifica que el servicio esté disponible y vuelve a enviar la pregunta.'
+        : 'Sin conexión con el backend. Verifica que el servidor esté corriendo en el puerto 8000.';
+      onNuevoMensaje((prev) => [...prev, { rol: 'sistema', texto: mensajeError }]);
     } finally {
       setLoading(false);
+      inputRef.current?.focus();
     }
   };
 
@@ -141,32 +125,42 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
     if (e.key === 'Enter' && !e.shiftKey) handleEnviar(e);
   };
 
-  return (
-    <section aria-labelledby="titulo-anamnesis">
+  const saludoSugerido = `Buenos días, cuénteme qué le pasa a ${infoCaso?.nombre ?? 'su mascota'}.`;
 
-      {/* Cabecera con info del tutor */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', padding: '12px 16px', backgroundColor: '#1f242f', borderRadius: '10px', border: '1px solid #262c3a' }}>
-        <span style={{ fontSize: '28px' }}>👤</span>
-        <div>
-          <h3 id="titulo-anamnesis" style={{ margin: 0, fontSize: '15px', color: '#f9fafb', fontWeight: '600' }}>
-            {nombreTutor ?? 'Tutor del paciente'}
-          </h3>
-          <span style={{ fontSize: '12px', color: '#10b981' }}>● En sala de espera</span>
+  return (
+    <section className="panel chat" aria-labelledby="titulo-anamnesis">
+      <div className="chat-cabecera">
+        <div className="chat-persona">
+          <Monograma nombre={nombreTutor ?? 'T'} tamano="sm" />
+          <div>
+            <h3 id="titulo-anamnesis" className="chat-persona-nombre">{nombreTutor ?? 'Tutor del paciente'}</h3>
+            <p className="chat-persona-rol">Tutor de {infoCaso?.nombre ?? 'el paciente'}</p>
+          </div>
+        </div>
+        <div className="medidor" aria-label={`${Math.min(preguntasHechas, MIN_PREGUNTAS_ANAMNESIS)} de ${MIN_PREGUNTAS_ANAMNESIS} preguntas mínimas`}>
+          <span className="medidor-puntos" aria-hidden="true">
+            {Array.from({ length: MIN_PREGUNTAS_ANAMNESIS }, (_, i) => (
+              <span key={i} data-lleno={i < preguntasHechas} />
+            ))}
+          </span>
+          <span>{preguntasHechas} {preguntasHechas === 1 ? 'pregunta' : 'preguntas'}</span>
         </div>
       </div>
 
-      {/* Historial de mensajes */}
-      <div
-        role="log"
-        aria-live="polite"
-        aria-label="Conversación con el tutor"
-        style={{ height: '320px', overflowY: 'auto', backgroundColor: '#0c111d', padding: '16px', borderRadius: '10px', marginBottom: '12px', border: '1px solid #262c3a' }}
-      >
+      <div ref={logRef} className="chat-log" role="log" aria-live="polite" aria-label="Conversación con el tutor">
         {mensajes.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '40px 20px', color: '#667085' }}>
-            <div style={{ fontSize: '36px', marginBottom: '10px' }}>💬</div>
-            <p style={{ margin: 0, fontSize: '13px' }}>Saluda al tutor e inicia el interrogatorio clínico.</p>
-            <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#4a5568' }}>Recuerda seguir el protocolo de anamnesis.</p>
+          <div className="chat-vacio">
+            <Icon name="chat" size={32} />
+            <p className="chat-vacio-titulo">Empieza la entrevista</p>
+            <p>
+              Sigue el protocolo de anamnesis. Necesitas al menos {MIN_PREGUNTAS_ANAMNESIS} preguntas
+              para avanzar, y cuantos más temas clave cubras, mejor será tu nota.
+            </p>
+            <div className="sugerencias">
+              <button type="button" className="sugerencia" onClick={() => { setInput(saludoSugerido); inputRef.current?.focus(); }}>
+                {saludoSugerido}
+              </button>
+            </div>
           </div>
         )}
 
@@ -174,40 +168,31 @@ export default function AnamnesisChat({ idCaso, mensajes, onNuevoMensaje, nombre
           <BurbujaMensaje key={i} mensaje={mensaje} nombreTutor={nombreTutor} />
         ))}
 
-        {loading && <EstadoEscribiendo />}
-        <div ref={bottomRef} />
+        {loading && <EstadoEscribiendo nombreTutor={nombreTutor} />}
       </div>
 
-      {/* CSS para animación de puntos */}
-      <style>{`
-        @keyframes pulse {
-          0%, 100% { opacity: 0.3; transform: translateY(0); }
-          50%       { opacity: 1;   transform: translateY(-3px); }
-        }
-      `}</style>
-
-      {/* Input */}
-      <form onSubmit={handleEnviar} style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
-        <div style={{ flex: 1, position: 'relative' }}>
-          <label htmlFor="input-pregunta" style={{ display: 'none' }}>Pregunta al tutor</label>
-          <input
-            id="input-pregunta"
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Escribe tu pregunta al tutor... (Enter para enviar)"
-            disabled={loading}
-            style={{ width: '100%', padding: '12px 16px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a', borderRadius: '10px', outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-          />
-        </div>
+      <form onSubmit={handleEnviar} className="chat-form">
+        <label htmlFor="input-pregunta" className="sr-only">Pregunta al tutor</label>
+        <textarea
+          id="input-pregunta"
+          ref={inputRef}
+          className="textarea"
+          rows={1}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Escribe tu pregunta al tutor…"
+          title="Enter para enviar, Shift + Enter para un salto de línea"
+          disabled={loading}
+        />
         <button
           type="submit"
+          className="btn btn-primario"
           disabled={loading || !input.trim()}
-          style={{ backgroundColor: loading || !input.trim() ? '#1f242f' : '#00bfa5', color: loading || !input.trim() ? '#667085' : '#0c111d', border: '1px solid #262c3a', padding: '12px 20px', borderRadius: '10px', fontWeight: '700', cursor: loading || !input.trim() ? 'not-allowed' : 'pointer', fontSize: '18px', transition: 'all 0.15s ease', flexShrink: 0 }}
           aria-label="Enviar pregunta"
         >
-          ➤
+          <Icon name="send" />
+          <span className="ocultar-movil">Enviar</span>
         </button>
       </form>
     </section>

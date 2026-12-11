@@ -1,0 +1,51 @@
+{
+  "GET /api/casos": {
+    "n": 300,
+    "media_ms": 0.95,
+    "mediana_ms": 0.93,
+    "p95_ms": 1.09,
+    "bytes": 550
+  },
+  "GET /api/caso/{id}": {
+    "n": 300,
+    "media_ms": 1.26,
+    "mediana_ms": 1.23,
+    "p95_ms": 1.49,
+    "bytes": 4645
+  },
+  "GET /api/examenes": {
+    "n": 300,
+    "media_ms": 1.92,
+    "mediana_ms": 1.87,
+    "p95_ms": 2.19,
+    "bytes": 9134
+  },
+  "GET /api/farmacos": {
+    "n": 300,
+    "media_ms": 1.75,
+    "mediana_ms": 1.67,
+    "p95_ms": 2.0,
+    "bytes": 7886
+  },
+  "POST /api/caso/{id}/examen": {
+    "n": 300,
+    "media_ms": 1.1,
+    "mediana_ms": 1.05,
+    "p95_ms": 1.2,
+    "bytes": 238
+  },
+  "POST /api/reportes": {
+    "n": 300,
+    "media_ms": 4.32,
+    "mediana_ms": 4.29,
+    "p95_ms": 6.99,
+    "bytes": 235
+  },
+  "GET /api/reportes/resumen": {
+    "n": 300,
+    "media_ms": 2.15,
+    "mediana_ms": 2.05,
+    "p95_ms": 2.29,
+    "bytes": 134
+  }
+}

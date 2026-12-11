@@ -1,0 +1,461 @@
+{
+  "pruebas": [
+    {
+      "grupo": "integridad",
+      "nombre": "campos obligatorios bruno-traqueo",
+      "ok": true,
+      "detalle": "faltan=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "exámenes mapeados existen en catálogo (bruno-traqueo)",
+      "ok": true,
+      "detalle": "inexistentes=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "mapa→resultado del caso (bruno-traqueo)",
+      "ok": true,
+      "detalle": "sin resultado=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "todo resultado del caso es solicitable (bruno-traqueo)",
+      "ok": true,
+      "detalle": "no mapeados=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "campos obligatorios luna-sarna",
+      "ok": true,
+      "detalle": "faltan=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "exámenes mapeados existen en catálogo (luna-sarna)",
+      "ok": true,
+      "detalle": "inexistentes=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "mapa→resultado del caso (luna-sarna)",
+      "ok": true,
+      "detalle": "sin resultado=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "todo resultado del caso es solicitable (luna-sarna)",
+      "ok": true,
+      "detalle": "no mapeados=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "campos obligatorios milo-enteritis",
+      "ok": true,
+      "detalle": "faltan=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "exámenes mapeados existen en catálogo (milo-enteritis)",
+      "ok": true,
+      "detalle": "inexistentes=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "mapa→resultado del caso (milo-enteritis)",
+      "ok": true,
+      "detalle": "sin resultado=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "todo resultado del caso es solicitable (milo-enteritis)",
+      "ok": true,
+      "detalle": "no mapeados=[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "fármacos de cada caso existen en el vademécum",
+      "ok": true,
+      "detalle": "[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "categoría funcional coherente",
+      "ok": true,
+      "detalle": "[]"
+    },
+    {
+      "grupo": "integridad",
+      "nombre": "todo fármaco declara fuente",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/casos",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/examenes",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/farmacos",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/caso/bruno-traqueo",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/caso/bruno-traqueo/farmacos",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/caso/luna-sarna",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/caso/luna-sarna/farmacos",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/caso/milo-enteritis",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "GET /api/caso/milo-enteritis/farmacos",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "caso inexistente → 404",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "fármacos de caso inexistente → 404",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "examen de caso inexistente → 404",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "examen no catalogado → 404",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "api",
+      "nombre": "payload inválido → 422",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "niveles",
+      "nombre": "reglas de revelación en 819 solicitudes",
+      "ok": true,
+      "detalle": "{'1': 0, '2': 0, '3': 0}"
+    },
+    {
+      "grupo": "niveles",
+      "nombre": "separar_interpretacion con marcador",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "niveles",
+      "nombre": "separar_interpretacion sin marcador",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "respuesta 200 con campo respuesta_tutor",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "modelo llama3 y timeout 20 s",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "prompt de sistema incluye identidad del tutor y del paciente",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "prompt incluye historia clínica del caso",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "prompt contiene regla anti-invención",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "prompt NO expone diferenciales ni campos de evaluación",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "solo se envía el turno actual (sin historial)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "sin fuga de diagnóstico en prompt (bruno-traqueo)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "sin fuga de diagnóstico en prompt (luna-sarna)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "sin fuga de diagnóstico en prompt (milo-enteritis)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "timeout del LLM → 504 con mensaje guía",
+      "ok": true,
+      "detalle": "El tutor está tardando demasiado en responder. Verifica que Ollama esté corriendo e intenta de nuevo."
+    },
+    {
+      "grupo": "llm",
+      "nombre": "LLM caído → 500 controlado",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "llm",
+      "nombre": "caso inexistente en chat → 404",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "resumen vacío sin archivo",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "id incremental y fecha ISO",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "promedio por caso correcto",
+      "ok": true,
+      "detalle": "{'bruno-traqueo': 67.5}"
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "promedio por criterio correcto",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "promedio por dificultad correcto",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "orden descendente por fecha",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "persistencia",
+      "nombre": "100 escrituras concurrentes sin pérdida ni ids duplicados",
+      "ok": true,
+      "detalle": "registros=102"
+    }
+  ],
+  "datos": {
+    "por_caso": {
+      "bruno-traqueo": {
+        "especie": "Canina",
+        "diferenciales": 5,
+        "temas_anamnesis": 6,
+        "palabras_anamnesis": 36,
+        "maniobras": 2,
+        "hallazgos_clave": 7,
+        "examenes_relevantes": 3,
+        "constantes": 6,
+        "palabras_diagnostico": 4,
+        "categorias_farmaco": 1
+      },
+      "luna-sarna": {
+        "especie": "Felina",
+        "diferenciales": 5,
+        "temas_anamnesis": 6,
+        "palabras_anamnesis": 31,
+        "maniobras": 3,
+        "hallazgos_clave": 5,
+        "examenes_relevantes": 3,
+        "constantes": 6,
+        "palabras_diagnostico": 4,
+        "categorias_farmaco": 0
+      },
+      "milo-enteritis": {
+        "especie": "Felina",
+        "diferenciales": 5,
+        "temas_anamnesis": 6,
+        "palabras_anamnesis": 29,
+        "maniobras": 3,
+        "hallazgos_clave": 7,
+        "examenes_relevantes": 3,
+        "constantes": 6,
+        "palabras_diagnostico": 4,
+        "categorias_farmaco": 4
+      }
+    },
+    "catalogo": {
+      "examenes_total": 91,
+      "examenes_por_categoria": {
+        "Hematología": 11,
+        "Química Sanguínea": 14,
+        "Electrolitos y Otros": 8,
+        "Endocrinología": 9,
+        "Parasitología": 7,
+        "Urianálisis": 4,
+        "Inmunología": 15,
+        "Reproducción": 2,
+        "Patología": 5,
+        "Bacteriología y Micología": 4,
+        "Especiales": 6,
+        "Imagenología": 6
+      },
+      "examenes_laboratorio": 85,
+      "examenes_imagen": 6,
+      "farmacos_total": 39,
+      "farmacos_por_categoria": {
+        "analgesico": 7,
+        "antiemetico": 4,
+        "antibiotico": 4,
+        "antiparasitario": 2,
+        "gastroproteccion": 4,
+        "hepatico": 3,
+        "fluidoterapia": 4,
+        "electrolito": 1,
+        "endocrino": 1,
+        "estimulante_apetito": 2,
+        "cardiaco": 1,
+        "diuretico": 1,
+        "emetico": 1,
+        "anticolinergico": 1,
+        "anticonvulsivante": 1,
+        "anticoagulante_reversal": 1,
+        "emergencia": 1
+      },
+      "farmacos_dosis_lineal": 28,
+      "farmacos_formula_especial": 1,
+      "casos_con_requisitos_farmaco": 2
+    },
+    "niveles": {
+      "solicitudes": 819,
+      "violaciones": {
+        "1": 0,
+        "2": 0,
+        "3": 0
+      },
+      "combinaciones_relevantes": 9
+    },
+    "resultados_sin_marcador_interpretacion": 6,
+    "prompt_sistema_caracteres": {
+      "bruno-traqueo": 2746,
+      "luna-sarna": 2483,
+      "milo-enteritis": 2619
+    },
+    "concurrencia": {
+      "escrituras": 100,
+      "segundos": 0.267,
+      "registros_finales": 102
+    },
+    "escritura_json_ms": {
+      "n_inicial": 102,
+      "n_final": 502,
+      "media_primeras_50": 5.211,
+      "media_ultimas_50": 18.816,
+      "tamano_archivo_kb": 369.0
+    },
+    "reportes_internos": {
+      "n": 12,
+      "versiones_rubrica": [
+        4,
+        5
+      ],
+      "casos": [
+        "bruno-traqueo"
+      ]
+    }
+  },
+  "resumen": {
+    "total": 52,
+    "aprobadas": 52,
+    "por_grupo": {
+      "integridad": [
+        15,
+        15
+      ],
+      "api": [
+        14,
+        14
+      ],
+      "niveles": [
+        3,
+        3
+      ],
+      "llm": [
+        13,
+        13
+      ],
+      "persistencia": [
+        7,
+        7
+      ]
+    }
+  }
+}

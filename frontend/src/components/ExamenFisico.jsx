@@ -1,49 +1,27 @@
 // src/components/ExamenFisico.jsx
-import React, { useState, useEffect } from 'react';
-import { UI_STYLES } from '../styles';
+import { useState, useEffect } from 'react';
+import Icon from './Icon';
+import { Aviso, Cargando } from './Comunes';
 import { evaluarManiobra, evaluarManiobrasCubiertas, evaluarReporteLibre } from '../utils/evaluacionClinica';
 import { DIFICULTAD } from '../constantes';
 
 const ICONO_CONSTANTE = {
-  'Temperatura':             '🌡️',
-  'Frecuencia Cardíaca':     '❤️',
-  'Frecuencia Respiratoria': '🫁',
-  'Condición Corporal':      '⚖️',
-  'TLLC':                    '💧',
-  'Mucosas':                 '👁️',
+  'Temperatura':             'thermometer',
+  'Frecuencia Cardíaca':     'heart',
+  'Frecuencia Respiratoria': 'wind',
+  'Condición Corporal':      'scale',
+  'TLLC':                    'droplet',
+  'Mucosas':                 'eye',
 };
 
 function TarjetaConstante({ param, valor }) {
-  const icono = ICONO_CONSTANTE[param] ?? '📊';
   return (
-    <div style={{ backgroundColor: '#1f242f', padding: '16px', borderRadius: '10px', border: '1px solid #262c3a', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-      <span style={{ fontSize: '22px' }}>{icono}</span>
-      <dt style={{ fontSize: '11px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{param}</dt>
-      <dd style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#f9fafb' }}>{valor}</dd>
-    </div>
-  );
-}
-
-function HallazgoBox({ texto }) {
-  return (
-    <div style={{ padding: '16px', backgroundColor: '#0c111d', borderLeft: '4px solid #00bfa5', borderRadius: '6px', marginTop: '8px' }}>
-      <p style={{ margin: '0 0 6px 0', fontSize: '11px', color: '#00bfa5', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-        🔍 Hallazgo Clínico
-      </p>
-      <p style={{ margin: 0, color: '#e4e7ec', fontSize: '14px', lineHeight: '1.6' }}>{texto}</p>
-    </div>
-  );
-}
-
-function ManiobraSinHallazgos() {
-  return (
-    <div style={{ padding: '16px', backgroundColor: '#0c111d', borderLeft: '4px solid #f59e0b', borderRadius: '6px', marginTop: '8px' }}>
-      <p style={{ margin: '0 0 6px 0', fontSize: '11px', color: '#f59e0b', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-        🤔 Sin hallazgos relevantes
-      </p>
-      <p style={{ margin: 0, color: '#e4e7ec', fontSize: '14px', lineHeight: '1.6' }}>
-        Esa maniobra no arroja información relevante para este caso.
-      </p>
+    <div className="constante">
+      <dt className="constante-cabeza">
+        <Icon name={ICONO_CONSTANTE[param] ?? 'activity'} size={16} />
+        {param}
+      </dt>
+      <dd>{valor}</dd>
     </div>
   );
 }
@@ -52,24 +30,26 @@ function ManiobraSinHallazgos() {
 function TarjetaIntentoManiobra({ texto, hallazgoGeneral, maniobrasEsperadas }) {
   const { esRelevante, concepto } = evaluarManiobra(texto, maniobrasEsperadas);
   // Preferimos el hallazgo específico de este concepto de maniobra; si el caso
-  // no lo tiene definido, usamos el texto general como respaldo (no debería
-  // pasar en los 3 casos ya cargados, pero evita pantallas vacías si a futuro
-  // se agrega un caso nuevo sin ese detalle).
+  // no lo tiene definido, usamos el texto general como respaldo.
   const textoHallazgo = concepto?.hallazgo ?? hallazgoGeneral;
   return (
-    <div style={{ marginBottom: '10px' }}>
-      <p style={{ margin: '0 0 4px 0', fontSize: '12px', color: '#667085' }}>
-        Maniobra ejecutada: <strong style={{ color: '#cbd5e1' }}>{texto}</strong>
+    <article className="hallazgo" data-relevante={esRelevante}>
+      <div className="hallazgo-cabeza">
+        <p className="hallazgo-maniobra">{texto}</p>
+        {esRelevante
+          ? <span className="chip chip-acento"><Icon name="search" size={13} /> Hallazgo clínico</span>
+          : <span className="chip chip-warn">Sin hallazgos relevantes</span>}
+      </div>
+      <p className="hallazgo-texto">
+        {esRelevante ? textoHallazgo : 'Esa maniobra no arroja información relevante para este caso.'}
       </p>
-      {esRelevante ? <HallazgoBox texto={textoHallazgo} /> : <ManiobraSinHallazgos />}
-    </div>
+    </article>
   );
 }
 
 // NOTA: maniobrasEjecutadas, libreDesc y completado vienen del PADRE (App.jsx) por
 // props, no se crean con useState aquí. Esto evita que el progreso se pierda
-// cuando el estudiante cambia de pestaña y vuelve — igual que ya se hace con
-// los mensajes de la Anamnesis (mensajesAnamnesis vive en App.jsx).
+// cuando el estudiante cambia de pestaña y vuelve.
 export default function ExamenFisico({
   info,
   dificultad,
@@ -81,9 +61,7 @@ export default function ExamenFisico({
   libreDesc,
   setLibreDesc,
 }) {
-  // Solo el campo de texto "en borrador" (lo que se está escribiendo antes de
-  // agregarlo a la lista) es estado local: si se pierde al cambiar de pestaña
-  // no importa, porque todavía no era una respuesta enviada.
+  // Solo el texto "en borrador" de la maniobra es estado local.
   const [campoManiobra, setCampoManiobra] = useState('');
 
   // ---- Cálculo de resultado/puntaje del examen físico, se reporta al padre (App.jsx) ----
@@ -91,7 +69,6 @@ export default function ExamenFisico({
     if (!onResultado) return;
 
     if (dificultad === DIFICULTAD.ASISTIDO) {
-      // Modo Asistido: no hay nada que el estudiante decida, se muestra todo automático.
       onResultado({ puntaje: 100, detalle: 'Modo asistido: hallazgos mostrados automáticamente.' });
       return;
     }
@@ -118,16 +95,14 @@ export default function ExamenFisico({
     }
   }, [dificultad, maniobrasEjecutadas, libreDesc, info, onResultado]);
 
-  if (!info?.examen_fisiologico) return (
-    <div style={{ textAlign: 'center', padding: '40px', color: '#667085' }}>
-      <div style={{ fontSize: '40px', marginBottom: '12px' }}>⏳</div>
-      <p>Cargando constantes fisiológicas...</p>
-    </div>
-  );
+  if (!info?.examen_fisiologico) {
+    return <div className="panel"><Cargando texto="Cargando constantes fisiológicas…" /></div>;
+  }
 
   const datosFisicos = info.examen_fisiologico;
 
-  const handleAgregarManiobra = () => {
+  const handleAgregarManiobra = (e) => {
+    e?.preventDefault();
     if (!campoManiobra.trim()) return;
     setManiobrasEjecutadas((prev) => [...prev, campoManiobra.trim()]);
     setCampoManiobra('');
@@ -138,112 +113,116 @@ export default function ExamenFisico({
     (dificultad === DIFICULTAD.ESTANDAR && maniobrasEjecutadas.length > 0) ||
     (dificultad === DIFICULTAD.CRITICO && libreDesc.trim().length > 0);
 
-  return (
-    <section aria-labelledby="titulo-examen">
-      <h3
-        id="titulo-examen"
-        style={{ color: '#00bfa5', margin: '0 0 20px 0', fontSize: '16px', fontWeight: '600' }}
-      >
-        🩺 Examen Físico — {info.nombre}
-      </h3>
+  const requisito = {
+    [DIFICULTAD.ASISTIDO]: 'Revisa las constantes y los hallazgos antes de continuar.',
+    [DIFICULTAD.ESTANDAR]: maniobrasEjecutadas.length > 0
+      ? 'Puedes ejecutar más maniobras antes de registrar el examen.'
+      : 'Ejecuta al menos una maniobra para poder registrar el examen.',
+    [DIFICULTAD.CRITICO]: libreDesc.trim()
+      ? 'Revisa tu reporte antes de registrarlo.'
+      : 'Escribe tu reporte semiológico para poder registrar el examen.',
+  }[dificultad];
 
-      {/* Constantes fisiológicas */}
-      <div style={{ marginBottom: '24px' }}>
-        <p style={{ margin: '0 0 12px 0', fontSize: '12px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          Constantes Vitales
-        </p>
-        <dl style={UI_STYLES.gridConstantes}>
+  return (
+    <section className="panel" aria-labelledby="titulo-examen">
+      <h2 id="titulo-examen" className="sr-only">Examen físico de {info.nombre}</h2>
+
+      <div className="seccion">
+        <h3 className="subtitulo">Constantes vitales</h3>
+        <dl className="constantes">
           {Object.entries(datosFisicos.constantes).map(([param, val]) => (
             <TarjetaConstante key={param} param={param} valor={val} />
           ))}
         </dl>
       </div>
 
-      {/* Nivel Asistido — hallazgos automáticos */}
       {dificultad === DIFICULTAD.ASISTIDO && (
-        <div style={{ marginBottom: '20px' }}>
-          <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#667085', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            ✅ Modo Asistido — Hallazgos automáticos
-          </p>
-          <HallazgoBox texto={datosFisicos.hallazgos} />
+        <div className="seccion">
+          <div className="seccion-cabeza">
+            <h3 className="subtitulo">Hallazgos de la exploración</h3>
+            <span className="chip chip-acento">Mostrados por el modo asistido</span>
+          </div>
+          <article className="hallazgo" data-relevante="true">
+            <p className="hallazgo-texto">{datosFisicos.hallazgos}</p>
+          </article>
         </div>
       )}
 
-      {/* Nivel Estándar — el estudiante puede ejecutar varias maniobras */}
       {dificultad === DIFICULTAD.ESTANDAR && (
-        <div style={{ marginBottom: '20px' }}>
-          <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#f59e0b', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            ⚡ Modo Estándar — Ejecuta las maniobras semiológicas que consideres necesarias
+        <div className="seccion">
+          <div className="seccion-cabeza">
+            <h3 className="subtitulo">Maniobras semiológicas</h3>
+            <span className="tenue" style={{ fontSize: 'var(--t-xs)' }}>
+              {maniobrasEjecutadas.length} ejecutada{maniobrasEjecutadas.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <p className="muted" style={{ fontSize: 'var(--t-sm)', marginBottom: 14 }}>
+            Escribe la maniobra que realizarías. Si es pertinente para el caso, verás el hallazgo.
           </p>
 
-          {maniobrasEjecutadas.map((texto, i) => (
-            <TarjetaIntentoManiobra
-              key={`${texto}-${i}`}
-              texto={texto}
-              hallazgoGeneral={datosFisicos.hallazgos}
-              maniobrasEsperadas={info?.maniobras_esperadas}
-            />
-          ))}
+          {maniobrasEjecutadas.length > 0 && (
+            <div className="lista-hallazgos" style={{ marginBottom: 14 }}>
+              {maniobrasEjecutadas.map((texto, i) => (
+                <TarjetaIntentoManiobra
+                  key={`${texto}-${i}`}
+                  texto={texto}
+                  hallazgoGeneral={datosFisicos.hallazgos}
+                  maniobrasEsperadas={info?.maniobras_esperadas}
+                />
+              ))}
+            </div>
+          )}
 
-          <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
-            <label htmlFor="input-maniobra" style={{ display: 'none' }}>Nueva maniobra semiológica a ejecutar</label>
+          <form className="fila-entrada" onSubmit={handleAgregarManiobra}>
+            <label htmlFor="input-maniobra" className="sr-only">Maniobra semiológica a ejecutar</label>
             <input
               id="input-maniobra"
+              className="input"
               type="text"
               value={campoManiobra}
               onChange={(e) => setCampoManiobra(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAgregarManiobra())}
-              placeholder="Ej: Palpación traqueal, Auscultación pulmonar..."
-              style={{ flex: 1, padding: '12px', borderRadius: '8px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a', outline: 'none', fontSize: '14px' }}
+              placeholder="Ej.: palpación traqueal, auscultación pulmonar…"
             />
-            <button
-              onClick={handleAgregarManiobra}
-              disabled={!campoManiobra.trim()}
-              style={{ backgroundColor: campoManiobra.trim() ? '#00bfa5' : '#1f242f', color: campoManiobra.trim() ? '#0c111d' : '#667085', border: 'none', padding: '0 20px', borderRadius: '8px', cursor: campoManiobra.trim() ? 'pointer' : 'not-allowed', fontWeight: '700', fontSize: '14px' }}
-            >
-              {maniobrasEjecutadas.length === 0 ? 'Ejecutar 🔬' : 'Ejecutar otra 🔬'}
+            <button type="submit" className="btn btn-primario" disabled={!campoManiobra.trim()}>
+              <Icon name="stethoscope" />
+              {maniobrasEjecutadas.length === 0 ? 'Ejecutar maniobra' : 'Ejecutar otra'}
             </button>
-          </div>
+          </form>
         </div>
       )}
 
-      {/* Nivel Crítico — reporte libre */}
       {dificultad === DIFICULTAD.CRITICO && (
-        <div style={{ marginBottom: '20px' }}>
-          <p style={{ margin: '0 0 8px 0', fontSize: '12px', color: '#f43f5e', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-            🔴 Modo Crítico — Redacta tu reporte semiológico
-          </p>
-          <label htmlFor="textarea-reporte" style={{ display: 'none' }}>Reporte semiológico</label>
+        <div className="seccion">
+          <div className="seccion-cabeza">
+            <label htmlFor="textarea-reporte" className="subtitulo">Reporte semiológico</label>
+            <span className="tenue" style={{ fontSize: 'var(--t-xs)' }}>{libreDesc.trim().length} caracteres</span>
+          </div>
           <textarea
             id="textarea-reporte"
+            className="textarea"
+            style={{ minHeight: 180 }}
             value={libreDesc}
             onChange={(e) => setLibreDesc(e.target.value)}
-            placeholder="Describe detalladamente los hallazgos patológicos. Incluye constantes, auscultación, palpación y cualquier hallazgo relevante..."
-            style={{ width: '100%', height: '140px', padding: '14px', borderRadius: '8px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a', outline: 'none', resize: 'none', boxSizing: 'border-box', fontSize: '14px', lineHeight: '1.6' }}
+            placeholder="Describe los hallazgos de la exploración: inspección, palpación, auscultación y cualquier signo relevante."
           />
-          <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: '#667085' }}>
-            {libreDesc.trim().length} caracteres escritos
-          </p>
         </div>
       )}
 
-      {/* Botón completar */}
-      {!completado ? (
-        <button
-          onClick={onCompletar}
-          disabled={!puedeCompletar}
-          style={{ marginTop: '8px', backgroundColor: puedeCompletar ? '#10b981' : '#1f242f', color: puedeCompletar ? '#fff' : '#667085', border: puedeCompletar ? 'none' : '1px solid #262c3a', padding: '12px 24px', borderRadius: '8px', fontWeight: '700', cursor: puedeCompletar ? 'pointer' : 'not-allowed', fontSize: '14px', transition: 'all 0.15s ease' }}
-        >
-          ✅ Marcar Examen como Completado
-        </button>
-      ) : (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px', padding: '12px 16px', backgroundColor: '#0c111d', borderRadius: '8px', border: '1px solid #10b981' }}>
-          <span style={{ fontSize: '20px' }}>✅</span>
-          <p style={{ margin: 0, color: '#10b981', fontWeight: '600', fontSize: '14px' }}>
-            Examen físico registrado — Complementarios y Diagnóstico desbloqueados
-          </p>
-        </div>
-      )}
+      <div className="cierre-fase">
+        {completado ? (
+          <Aviso tono="ok" titulo="Examen físico registrado">
+            Ya puedes continuar a los exámenes complementarios.
+          </Aviso>
+        ) : (
+          <>
+            <p className="cierre-fase-texto">{requisito}</p>
+            <button type="button" className="btn btn-ok" onClick={onCompletar} disabled={!puedeCompletar}>
+              <Icon name="check" />
+              Registrar examen físico
+            </button>
+          </>
+        )}
+      </div>
     </section>
   );
 }

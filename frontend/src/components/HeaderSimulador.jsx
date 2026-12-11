@@ -1,31 +1,33 @@
 // src/components/HeaderSimulador.jsx
-import React from 'react';
-import { UI_STYLES } from '../styles';
-import { DIFICULTAD } from '../constantes';
+//
+// Barra superior común a todas las pantallas: marca a la izquierda y, a la
+// derecha, las acciones que pase cada pantalla (children) más el botón de tema.
+import Icon from './Icon';
 
-const MODO_LABEL = {
-  [DIFICULTAD.ASISTIDO]: 'ASISTIDO',
-  [DIFICULTAD.ESTANDAR]: 'ESTÁNDAR',
-  [DIFICULTAD.CRITICO]: 'CRÍTICO',
-};
-
-export default function HeaderSimulador({ nombreEstudiante, infoCaso, dificultad }) {
+export default function HeaderSimulador({ tema, onAlternarTema, children }) {
+  const esOscuro = tema === 'oscuro';
   return (
-    <header style={UI_STYLES.header}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div style={{ backgroundColor: '#00bfa5', padding: '8px 12px', borderRadius: '8px', color: '#0c111d', fontWeight: 'bold' }}>
-          🐾
-        </div>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '18px' }}>Simulador UDLA</h1>
-          <span style={{ fontSize: '11px', color: '#667085' }}>
-            MODO: {MODO_LABEL[dificultad]} · Estudiante: {nombreEstudiante || '...'}
-          </span>
-        </div>
+    <header className="topbar">
+      <div className="marca">
+        <span className="marca-logo"><Icon name="paw" size={20} strokeWidth={1.6} /></span>
+        <span>
+          <span className="marca-nombre">VETIA</span>
+          <span className="marca-sub">Simulador clínico veterinario</span>
+        </span>
       </div>
-      <span style={{ backgroundColor: '#1f242f', padding: '8px 16px', borderRadius: '8px', fontSize: '13px', border: '1px solid #262c3a' }}>
-        Paciente: <strong>{infoCaso?.nombre ?? '...'}</strong>
-      </span>
+
+      <div className="topbar-acciones">
+        {children}
+        <button
+          type="button"
+          className="btn btn-fantasma btn-icono"
+          onClick={onAlternarTema}
+          aria-label={esOscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+          title={esOscuro ? 'Tema claro' : 'Tema oscuro'}
+        >
+          <Icon name={esOscuro ? 'sun' : 'moon'} />
+        </button>
+      </div>
     </header>
   );
 }

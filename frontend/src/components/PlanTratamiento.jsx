@@ -1,6 +1,7 @@
 // src/components/PlanTratamiento.jsx
-import React, { useState } from 'react';
-import { UI_STYLES } from '../styles';
+import { useState } from 'react';
+import Icon from './Icon';
+import { DialogoConfirmacion } from './Comunes';
 import { API_BASE_URL } from '../constantes';
 import { evaluarDiagnostico, evaluarExamenesComplementarios } from '../utils/evaluacionClinica';
 import PlanFarmacologico from './PlanFarmacologico';
@@ -19,10 +20,11 @@ export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalifi
   const [diagnostico, setDiagnostico] = useState('');
   const [tratamiento, setTratamiento] = useState('');
   const [resultadoFarmacos, setResultadoFarmacos] = useState({ puntaje: 0, detalle: '' });
+  const [confirmando, setConfirmando] = useState(false);
 
-  const procesarEvaluacion = (e) => {
-    e.preventDefault();
+  const listo = diagnostico.trim() && tratamiento.trim();
 
+  const procesarEvaluacion = () => {
     // Cada evaluar* es una función pura de utils/evaluacionClinica.js:
     // recibe datos, devuelve la nota — sin tocar el DOM ni el estado.
     const { nota: scoreDiag, diagnosticoCorrecto: correctoStr } =
@@ -46,11 +48,11 @@ export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalifi
     );
 
     const criterios = [
-      { nombre: "Identificó signos clínicos", peso: `${PESO_EXAMEN_FISICO}%`, nota: notaExamen, detalle: resultadoExamen?.detalle },
-      { nombre: "Anamnesis e Interrogatorio Dirigido", peso: `${PESO_ANAMNESIS}%`, nota: notaAnamnesis, detalle: resultadoAnamnesis?.detalle },
-      { nombre: "Diagnóstico Nosológico Exacto", peso: `${PESO_DIAGNOSTICO}%`, nota: scoreDiag },
-      { nombre: "Plan de Manejo Farmacológico", peso: `${PESO_FARMACOLOGIA}%`, nota: notaFarmaco, detalle: resultadoFarmacos.detalle },
-      { nombre: "Exámenes Complementarios", peso: `${PESO_COMPLEMENTARIOS}%`, nota: notaComplementarios, detalle: detalleComplementarios },
+      { nombre: 'Identificó signos clínicos', peso: `${PESO_EXAMEN_FISICO}%`, nota: notaExamen, detalle: resultadoExamen?.detalle },
+      { nombre: 'Anamnesis e Interrogatorio Dirigido', peso: `${PESO_ANAMNESIS}%`, nota: notaAnamnesis, detalle: resultadoAnamnesis?.detalle },
+      { nombre: 'Diagnóstico Nosológico Exacto', peso: `${PESO_DIAGNOSTICO}%`, nota: scoreDiag },
+      { nombre: 'Plan de Manejo Farmacológico', peso: `${PESO_FARMACOLOGIA}%`, nota: notaFarmaco, detalle: resultadoFarmacos.detalle },
+      { nombre: 'Exámenes Complementarios', peso: `${PESO_COMPLEMENTARIOS}%`, nota: notaComplementarios, detalle: detalleComplementarios },
     ];
     const puntajeTotal = scoreDiag + notaFarmaco + notaAnamnesis + notaExamen + notaComplementarios;
 
@@ -70,6 +72,7 @@ export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalifi
     alCalificar({
       puntajeTotal,
       diagnosticoCorrecto: correctoStr,
+      diagnosticoEstudiante: diagnostico.trim(),
       criterios,
       examenesRequeridos,
       examenesInnecesariosPedidos,
@@ -77,23 +80,68 @@ export default function PlanTratamiento({ idCaso, dificultad, infoCaso, alCalifi
     });
   };
 
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (listo) setConfirmando(true);
+  };
+
   return (
-    <section>
-      <h3 style={UI_STYLES.sectionTitle}>📝 Conclusión del Caso y Diagnóstico</h3>
-      <form onSubmit={procesarEvaluacion} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div>
-          <label htmlFor="diag" style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: '#667085' }}>Diagnóstico Definitivo:</label>
-          <input id="diag" type="text" value={diagnostico} onChange={(e) => setDiagnostico(e.target.value)} required style={{ width: '100%', padding: '12px', borderRadius: '8px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a', boxSizing: 'border-box', outline: 'none' }} placeholder="Tu sospecha..." />
-        </div>
-        <div>
-          <label htmlFor="tx" style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: '#667085' }}>Terapéutica (notas generales):</label>
-          <textarea id="tx" value={tratamiento} onChange={(e) => setTratamiento(e.target.value)} required style={{ width: '100%', height: '80px', padding: '12px', borderRadius: '8px', backgroundColor: '#1f242f', color: '#fff', border: '1px solid #262c3a', boxSizing: 'border-box', outline: 'none', resize: 'none' }} placeholder="Consideraciones generales..." />
-        </div>
+    <>
+      <form onSubmit={handleSubmit} className="form-diagnostico">
+        <section className="panel" aria-labelledby="titulo-conclusion">
+          <h2 id="titulo-conclusion" className="subtitulo">Conclusión del caso</h2>
+          <div className="columna">
+            <div className="campo">
+              <label htmlFor="diag" className="etiqueta">Diagnóstico definitivo</label>
+              <input
+                id="diag"
+                className="input"
+                type="text"
+                value={diagnostico}
+                onChange={(e) => setDiagnostico(e.target.value)}
+                required
+                placeholder="Escribe el nombre de la enfermedad que sospechas"
+              />
+            </div>
+            <div className="campo">
+              <label htmlFor="tx" className="etiqueta">Terapéutica y recomendaciones</label>
+              <textarea
+                id="tx"
+                className="textarea"
+                value={tratamiento}
+                onChange={(e) => setTratamiento(e.target.value)}
+                required
+                placeholder="Manejo general, cuidados en casa, controles y recomendaciones al tutor."
+              />
+            </div>
+          </div>
+        </section>
 
         <PlanFarmacologico idCaso={idCaso} dificultad={dificultad} infoCaso={infoCaso} onResultado={setResultadoFarmacos} />
 
-        <button type="submit" style={{ backgroundColor: '#f43f5e', color: '#fff', border: 'none', padding: '14px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>Emitir Rúbrica</button>
+        <div className="envio">
+          <p className="envio-texto">
+            {listo
+              ? 'Al enviar se calcula tu nota y se guarda en el panel docente. No podrás modificar tus respuestas.'
+              : 'Completa el diagnóstico y la terapéutica para poder enviar.'}
+          </p>
+          <button type="submit" className="btn btn-primario btn-lg" disabled={!listo}>
+            <Icon name="fileCheck" />
+            Enviar y ver calificación
+          </button>
+        </div>
       </form>
-    </section>
+
+      {confirmando && (
+        <DialogoConfirmacion
+          titulo="¿Enviar tu resolución del caso?"
+          descripcion="Se calculará tu calificación con la rúbrica y quedará registrada en el panel docente. Después no podrás cambiar tus respuestas."
+          textoConfirmar="Enviar y ver calificación"
+          textoCancelar="Seguir revisando"
+          onCancelar={() => setConfirmando(false)}
+          onConfirmar={() => { setConfirmando(false); procesarEvaluacion(); }}
+        />
+      )}
+    </>
   );
 }
