@@ -1,16 +1,14 @@
-# React + Vite
+# Frontend de VETIA
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interfaz web del simulador, hecha con React 19 y Vite. Las instrucciones completas de instalación y uso están en el [README principal](../README.md).
 
-Currently, two official plugins are available:
+```bash
+npm install       # solo la primera vez
+npm run dev       # http://localhost:5173 (requiere el backend en el puerto 8000)
+npm run lint      # revisa el código con ESLint
+npm run build     # compila la versión de producción en dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/constantes.js`: URL del backend, casos, niveles, fases y clave docente.
+- `src/index.css`: sistema de diseño (colores, tipografía, tema claro y oscuro).
+- `src/utils/evaluacionClinica.js`: funciones de calificación.
